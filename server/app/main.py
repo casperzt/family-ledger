@@ -138,7 +138,7 @@ def seed_ledger(c,ledger_id,seed_other_payable_500=True):
     assets=a('10','资产','asset'); liabilities=a('20','负债','liability'); equity=a('30','净资产','equity')
     cash=a('1001','现金','asset',assets); bank=a('1002','银行存款','asset',assets); receivable=a('1003','应收账款','asset',assets)
     card=a('2001','信用卡','liability',liabilities); payable=a('2002','应付账款','liability',liabilities)
-    a('200101','示例信用卡','liability',card,False)
+    a('200101','浦发财星','liability',card,False)
     a('3001','期初净资产','equity',equity); a('3002','本年利润','equity',equity)
     a('100101','人民币','asset',cash,False); a('100199','其他','asset',cash,False)
     a('100399','其他','asset',receivable,False); a('200299','其他','liability',payable,False)
@@ -239,6 +239,9 @@ class RestoreIn(BaseModel): preview_id:str
 def health(): return {'status':'ok','version':'1.0.0'}
 @app.get('/')
 def home(): return FileResponse(Path(__file__).parent/'static'/'index.html', headers={'Cache-Control':'no-store'})
+@app.get('/sw.js')
+def service_worker():
+    return FileResponse(Path(__file__).parent/'static'/'sw.js', media_type='application/javascript', headers={'Cache-Control':'no-store','Service-Worker-Allowed':'/'})
 
 def create_session(c,user_id,ledger_id,client_name='browser'):
     token=secrets.token_urlsafe(48); stamp=now(); exp=(datetime.now().astimezone()+timedelta(days=SESSION_DAYS)).isoformat(timespec='seconds')

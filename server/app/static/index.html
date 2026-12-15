@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#3269B2"><link rel="icon" href="/static/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png"><link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png"><link rel="manifest" href="/static/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="家庭账本"><title>家庭账务系统</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#3269B2"><link rel="icon" href="/static/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png"><link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png"><link rel="manifest" href="/static/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="家庭账本"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>家庭账务系统</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202124;background:#f5f6f8;font-synthesis:none}*{box-sizing:border-box}body{margin:0}header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #e5e7eb;padding:14px max(16px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between}.brand{font-weight:750;font-size:19px}.muted{color:#737985;font-size:13px}.global-period{flex-wrap:wrap;justify-content:flex-end}.month-picker-overlay{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-10000px}.memo-option{display:inline-flex;gap:2px}.memo-option .btn{padding:7px 10px;min-height:34px}.wrap{max-width:1120px;margin:20px auto;padding:0 16px 80px}.nav{display:flex;gap:8px;overflow:auto;padding:10px 0 16px}.nav button,.btn{border:0;border-radius:11px;padding:12px 16px;min-height:46px;background:#202124;color:white;font:inherit;cursor:pointer;white-space:nowrap}.nav button{background:#e9ebef;color:#222}.nav button.active{background:#202124;color:#fff}.btn.light{background:#eef0f3;color:#222}.btn.danger{background:#a92828}.btn:disabled{opacity:.5}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:#fff;border:1px solid #e6e8eb;border-radius:15px;padding:16px;margin-bottom:14px;min-width:0}.card h2,.card h3{margin:0 0 14px}.big{font-size:clamp(22px,3vw,30px);font-weight:750;margin-top:8px;overflow-wrap:anywhere}.label{font-size:13px;color:#6d7480}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row>*{min-width:0}.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.formrow.single{grid-template-columns:1fr}input,select,textarea{width:100%;min-width:0;border:1px solid #d5d9df;border-radius:10px;background:#fff;padding:13px 12px;font:inherit;min-height:48px}textarea{min-height:80px}label{display:block;font-size:13px;color:#606773;margin-bottom:6px}.field{min-width:0;flex:1}.hidden{display:none!important}.notice{background:#eef6ff;color:#24435f;border-radius:10px;padding:12px;margin:10px 0;font-size:14px}.error{background:#fff0f0;color:#9c2222}.good{background:#edf8f0;color:#21623a}.balance-bad{color:#bd2424;font-weight:700;background:#fff0f0;border-radius:10px;padding:12px;margin:12px 0}.nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f0f2f4}.nr .nm{display:flex;align-items:center;gap:8px;min-width:0;flex:1}.nr.kids .nm{cursor:pointer}.nr .code{color:#9aa3af;font-size:12.5px;font-variant-numeric:tabular-nums;min-width:52px}.nr .tw{width:14px;color:#9aa3af;display:inline-block}.nr .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nr .row{display:flex;gap:6px;flex:none}.nr.hidden{display:none}
 .entryTable{width:100%;min-width:600px;border-collapse:collapse;font-size:14px}.entryTable th{text-align:left;font-weight:600;color:#6b7280;font-size:12.5px;padding:6px 4px;border-bottom:1px solid #e6e8eb}.entryTable td{padding:6px 4px;border-bottom:1px solid #f0f2f4;vertical-align:middle}.entryTable .num{text-align:right}.entryTable select,.entryTable input{width:100%;min-height:38px;padding:7px 9px;border:1px solid #d5d9df;border-radius:9px;font:inherit;background:#fff}.entryTable input.num{text-align:right;font-variant-numeric:tabular-nums}.entryTable .rowdel{border:0;background:#f3f4f6;border-radius:9px;width:30px;height:30px;cursor:pointer;color:#6b7280}
@@ -286,12 +286,197 @@ body{color:var(--ink2)}
 #globalSearchResults .subline{font-size:12px;color:#8993A1}
 #globalSearchResults .item-main b{font-size:13.5px}
 @media(max-width:700px){.toolbar .fld{flex:1 1 140px}.toolbar input[type=date]{width:100%}.settings-grid .card{padding:16px}.node-search-wrap{width:100%}#globalSearch{width:150px}}
+
+/* 深色模式 */
+:root{color-scheme:light dark}
+@media (prefers-color-scheme: dark){
+  :root{--brand:#5b8fd9;--brand-dark:#3f6ea8;--ok:#4cbf8b;--danger:#f07373;--warn:#e5ad4d;--ink:#e6edf3;--muted2:#9aa7b8;--line:#2a3038;--thead:#1b2431;--rowline:#2a3038;--rowhover:#1b2431;--softblue:#1a2b40;--ink2:#e6edf3;--muted3:#8b949e;--faint:#8b949e}
+  html,body{background:#0d1117!important;color:#e6edf3!important}
+  body{background:radial-gradient(1200px 400px at 50% -120px,#16243a 0%,#0d1117 62%) fixed,#0d1117!important}
+  header{background:linear-gradient(180deg,#11161d,#0d1117 100%)!important;border-bottom-color:#2a3038!important;box-shadow:0 4px 18px rgba(0,0,0,.35)!important}
+  .brand{background:linear-gradient(90deg,#f2f7ff,#a9c8ee)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}
+  #userTag{background:#161b22!important;border-color:#2a3038!important;color:#e6edf3!important}
+  .nav button{color:#aab6c6!important}
+  .nav button:hover{background:#1b2431!important}
+  .nav button.active{background:linear-gradient(135deg,#244d8f,#3269B2)!important;color:#fff!important}
+  .btn.light{background:#222b36!important;color:#e6edf3!important}
+  .btn.light:hover{background:#2b3644!important}
+  .btn.gray{background:#222b36!important;color:#e6edf3!important}
+  .btn.gray:hover{background:#2b3644!important}
+  input,select,textarea{background:#121820!important;color:#e6edf3!important;border-color:#2a3038!important}
+  input::placeholder,textarea::placeholder{color:#6b7686!important}
+  input:focus,select:focus,textarea:focus{border-color:#5b8fd9!important;box-shadow:0 0 0 3px rgba(91,143,217,.18)!important}
+  .card{background:#161b22!important;border-color:#2a3038!important;box-shadow:0 1px 2px rgba(0,0,0,.25),0 10px 28px -18px rgba(0,0,0,.6)!important;color:#e6edf3}
+  .card h2,.card h3,.section-title h2,.section-title h3{color:#e6edf3}
+  .muted,.label,.muted-small,.subline,.settings-desc{color:#8b949e!important}
+  .kpi{border-color:#2a3038!important}
+  .kpi-asset{background:linear-gradient(135deg,#18263a 0%,#161b22 70%)!important;color:#e6edf3!important}
+  .kpi-asset .kpi-label{color:#8db7ee!important}
+  .kpi-asset .kpi-sub{color:#8b949e!important}
+  .kpi-liab{background:linear-gradient(135deg,#2a2113 0%,#161b22 70%)!important;color:#e6edf3!important}
+  .kpi-liab .kpi-label{color:#e0b35f!important}
+  .kpi-liab .kpi-sub{color:#a89a84!important}
+  .kpi-net{background:linear-gradient(135deg,#17305a 0%,#2a5aa0 100%)!important;color:#fff!important;border-color:transparent!important}
+  .kpi-net .kpi-label,.kpi-net .kpi-sub{color:rgba(255,255,255,.78)!important}
+  .flow-tile{background:#121820!important;border-color:#2a3038!important}
+  .flow-tile.in{background:linear-gradient(135deg,#12251c,#121820)!important;border-color:#1e3a2b!important}
+  .flow-tile.in .flow-num{color:#4cbf8b!important}
+  .flow-tile.out{background:linear-gradient(135deg,#241a1a,#121820)!important;border-color:#3a2626!important}
+  .flow-tile.out .flow-num{color:#f07373!important}
+  .flow-tile.net{background:linear-gradient(135deg,#152238,#121820)!important;border-color:#26354a!important}
+  .pill{background:#222b36!important;color:#aab6c6!important}
+  .notice{background:#13243a!important;color:#bcd7f5!important}
+  .notice.error,.error{background:#3a1717!important;color:#ffb4ab!important}
+  .notice.good,.good{background:#14301f!important;color:#8ee0b2!important}
+  .balance-bad{background:#3a1717!important;color:#ffb4ab!important;border-color:#5a2a2a!important}
+  .negative,.neg{color:#f07373!important}
+  .pos{color:#4cbf8b!important}
+  table th{background:#1b2431!important;color:#9aa7b8!important;border-bottom-color:#2a3038!important}
+  table td{color:#d6dee8;border-bottom-color:#2a3038!important}
+  table tbody tr:hover td{background:#1b2431!important}
+  #flowList table{color:#d6dee8}
+  #flowList td:nth-child(1),#flowList td:nth-child(3){color:#d6dee8!important}
+  #flowList td:nth-child(2){color:#8b949e!important}
+  #flowList td:last-child{color:#d6dee8!important}
+  #flowList td.amt-out{color:#f07373!important}
+  #flowList td.amt-in{color:#4cbf8b!important}
+  #flowList td:nth-child(4),#flowList td:nth-child(5){color:#aab6c6!important}
+  #flowList tbody td{border-bottom-color:#2a3038!important}
+  #accountRegister tbody td{border-bottom-color:#2a3038!important;color:#d6dee8!important}
+  #accountRegister td:first-child{color:#8b949e!important}
+  #accountRegister td:last-child{color:#e6edf3!important}
+  #accountRegister tr.balance-row td{background:#1a2b40!important;color:#e6edf3!important;border-bottom-color:#26354a!important}
+  #accountRegister tr.balance-row td:nth-child(3){color:#aab6c6!important}
+  .toolbar input,.toolbar select{background:#121820!important;color:#e6edf3!important;border-color:#2a3038!important}
+  .toolbar .btn.light.outline,#accOrderBtn{background:#161b22!important;border-color:#3a4553!important;color:#d6dee8!important}
+  .export-btn{background:#161b22!important;color:#8db7ee!important;border-color:#4a7fbe!important}
+  .export-btn:hover{background:#1b2b40!important}
+  #txnDate{background:#121820!important;color:#e6edf3!important;border-color:#2a3038!important}
+  .entryTable thead th{background:#1b2431!important;color:#9aa7b8!important;border-bottom-color:#2a3038!important}
+  .entryTable tbody td{background:#161b22!important;border-bottom-color:#2a3038!important}
+  .entryTable select,.entryTable input{background:#121820!important;color:#e6edf3!important;border-color:#2a3038!important}
+  .entryTable input.entryDebit{color:#f07373!important}
+  .entryTable input.entryCredit{color:#4cbf8b!important}
+  .entryTable .rowdel{color:#8b949e!important}
+  .entryTable .rowdel:hover{background:#3a1717!important;color:#f07373!important}
+  .btn.addrow{background:#16273d!important;color:#8db7ee!important;border-color:#2b4564!important}
+  .btn.addrow:hover{background:#1b3049!important}
+  .entry-totals{background:#121820!important;border-color:#2a3038!important;color:#e6edf3!important}
+  #entryTotals{color:#e6edf3!important}
+  #page-entry .calc{background:#161b22!important;border-color:#2a3038!important}
+  .calc button{background:#121820!important;border-color:#2a3038!important;color:#e6edf3!important}
+  .calc button:hover{background:#1b2431!important;border-color:#3a4553!important}
+  .calc button.eq{background:linear-gradient(135deg,#244d8f,#3269B2)!important;color:#fff!important}
+  .entry-actions .btn.light{background:#222b36!important;border-color:#3a4553!important;color:#e6edf3!important}
+  .nr{border-bottom-color:#2a3038!important}
+  .nr:hover{background:#1b2431!important}
+  .nr .name{color:#e6edf3!important}
+  #nodeSearch{background:#121820!important;color:#e6edf3!important;border-color:#2a3038!important}
+  .node-search-wrap::before{opacity:.75}
+  .settings-grid .item{border-bottom-color:#2a3038!important}
+  .settings-grid .settings-desc{color:#8b949e!important}
+  #memoSettings{color:#d6dee8}
+  #globalSearch{background:#121820!important;color:#e6edf3!important;border-color:#2a3038!important}
+  #globalSearchResults{background:#161b22!important;border-color:#2a3038!important;box-shadow:0 18px 48px rgba(0,0,0,.5)!important}
+  #globalSearchResults .section-title{background:#161b22!important;box-shadow:0 1px 0 #2a3038!important}
+  #globalSearchResults .search-item:hover{background:#1b2431!important}
+  #globalSearchResults .search-item.selected{background:#1a2b40!important}
+  #globalSearchResults .subline{color:#8b949e!important}
+  .kw,mark.kw{color:#8db7ee!important}
+  #monthPickerPop{background:#161b22!important;border-color:#2a3038!important;box-shadow:0 10px 30px rgba(0,0,0,.45)!important}
+  #entryModalBody>div:first-child{background:#161b22!important;border-color:#2a3038!important}
+  #entryModalBody>div:first-child b{color:#e6edf3!important}
+  #entryModalSlot .card{background:#161b22!important;border-color:#2a3038!important}
+  #entryModal label,#closingModal label,#exportModal label,#nodeModal label,#ledgerModal label,#ledgerEditModal label{color:#9aa7b8!important}
+  .modal-foot{border-top-color:#2a3038!important}
+  .modal-foot .btn.light{background:#222b36!important;color:#e6edf3!important}
+  #closingMonths>div{filter:brightness(.78) saturate(.85)}
+  #closingModal .card,#exportModal .card,#nodeModal .card,#ledgerModal .card,#ledgerEditModal .card{background:#161b22!important;border-color:#2a3038!important}
+  .settings-grid .btn.warn-outline{background:#3a2a16!important;color:#e5ad4d!important;border-color:#5a4322!important}
+  .btn.warn{background:#3a2a16!important;color:#e5ad4d!important;border-color:#5a4322!important}
+  #authView .card{background:#161b22!important;border-color:#2a3038!important}
+  #authView h2{color:#e6edf3}
+  .donut .center small,#homeComposition .donut .center small,.donuts .lg em{color:#8b949e!important}
+  .donuts .lg b{color:#e6edf3!important}
+  #homeComposition .donut svg circle:first-child{stroke:#2a3038!important}
+  ::-webkit-scrollbar-thumb{background:#3a4553!important}
+}
+
+/* iPad / iPhone 适配 */
+@media (max-width: 900px){
+  header{padding:12px 14px!important;gap:12px!important;flex-wrap:wrap}
+  header > div:first-child{min-width:0}
+  .global-period{width:100%;margin-left:0!important;justify-content:flex-start;gap:8px}
+  #globalSearch{width:auto!important;flex:1 1 180px;min-width:140px}
+  .wrap{padding:0 14px 70px;margin:14px auto}
+  .nav{padding:10px 0 14px;gap:4px;flex-wrap:nowrap}
+  .nav button{padding:8px 12px!important;min-height:40px;font-size:13.5px}
+  .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px}
+  .kpi{min-height:112px;padding:16px 16px}
+  .kpi-value{font-size:clamp(24px,3.2vw,30px)!important}
+  .flow-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+  #flowList table,#accountRegister table{white-space:nowrap}
+  .flow-tile{padding:12px 14px}
+  .card{padding:16px!important}
+  .section-title{flex-wrap:wrap;align-items:flex-start}
+  .toolbar .fld{flex:1 1 140px}
+  .toolbar .btn{flex:0 1 auto}
+  .settings-grid{grid-template-columns:1fr!important;gap:12px}
+  #entryModalBody{width:min(680px,100%)!important}
+  #entryModalBody>div:first-child{padding:14px 18px!important}
+  #entryModalSlot .card{padding:16px 18px!important}
+  #globalSearchResults{top:88px!important}
+}
+@media (max-width: 560px){
+  header{padding:10px 10px!important;gap:8px!important}
+  header > div:first-child{gap:8px!important}
+  .brand{font-size:20px!important;letter-spacing:1px!important}
+  .brand-sub{display:none!important}
+  .global-period{display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto;width:100%;gap:8px!important;align-items:center}
+  #globalMonthButton{grid-column:1;grid-row:1}
+  #headerClosingBtn{grid-column:2;grid-row:1}
+  #userTag{grid-column:4;grid-row:1;justify-self:end;padding:3px 10px 3px 3px!important}
+  #globalSearch{grid-column:1/4;grid-row:2;flex:none!important;width:100%!important}
+  #headerSearchBtn{grid-column:4;grid-row:2}
+  .global-period .btn{padding:8px 11px!important;min-height:40px}
+  .wrap{margin:10px auto;padding:0 10px 64px}
+  .nav button{padding:7px 10px!important;font-size:13px}
+  .toolbar .fld{flex:1 1 100%!important}
+  .toolbar .btn{flex:1 1 auto!important}
+  .toolbar input[type=date]{width:100%!important}
+  .kpi-grid{grid-template-columns:1fr!important}
+  .flow-grid{grid-template-columns:1fr!important}
+  .kpi{padding:14px 16px;min-height:104px}
+  .kpi-value{font-size:24px!important}
+  .flow-num{font-size:20px!important}
+  .formrow{gap:8px}
+  .section-title h2,.card h2{font-size:20px!important}
+  .entryTable{min-width:560px}
+  .card{padding:14px!important}
+  #txnDate{width:100%!important;max-width:none}
+  .entry-actions .btn{flex:1 1 auto}
+  .settings-grid .btn{font-size:12.5px!important}
+  .settings-grid .section-title{gap:8px}
+  #closingModal .card,#exportModal .card,#nodeModal .card,#ledgerModal .card,#ledgerEditModal .card{padding:18px!important}
+  #closingMonths>div{height:54px!important;font-size:12px!important}
+  #closingModal .row{margin-bottom:8px!important}
+  .modal-foot{flex-wrap:wrap}
+  .modal-foot .btn{flex:1 1 auto}
+  #globalSearchResults{width:94vw!important;top:82px!important;padding:12px!important}
+  #globalSearchResults .section-title{margin:-12px -12px 6px!important;padding:12px!important}
+  #entryModal{padding:8px!important}
+  #entryModalBody>div:first-child{padding:12px 14px!important}
+  #entryModalSlot .card{padding:14px 14px 18px!important}
+  .calc{max-width:100%!important}
+  .auth{padding:0 12px}
+  #authView .card{padding:20px!important}
+}
 </style></head><body>
 <header><div style="display:flex;align-items:center;gap:12px">
 <div style="width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#14264a 0%,#244d8f 55%,#3269B2 100%);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:21px;letter-spacing:1px;box-shadow:0 6px 16px rgba(50,105,178,.35),inset 0 1px 0 rgba(255,255,255,.25)">账</div>
 <div><div class="brand" style="font-size:23px;font-weight:800;letter-spacing:2px;line-height:1.2;background:linear-gradient(90deg,#16233a,#3269B2);-webkit-background-clip:text;background-clip:text;color:transparent">家庭账务系统</div>
-<div style="font-size:11.5px;letter-spacing:1.5px;color:#8a93a3;margin-top:2px;text-transform:uppercase">FAMILY LEDGER <span style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#eef4fc;color:#3269B2;font-weight:600;letter-spacing:.5px;text-transform:none">v1.0.0</span></div></div>
-</div><div class="row global-period"><button id="globalMonthButton" class="btn light" onclick="openGlobalMonthPicker()">2026 年 12 月 ▾</button><input id="globalMonth" type="month" class="month-picker-overlay" onchange="setGlobalMonth(this.value)"><button class="btn" onclick="openClosingModal()">结账</button><input id="globalSearch" placeholder="搜摘要或金额" onkeydown="handleSearchKey(event)"><button class="btn light" onclick="searchTransactions()">搜索</button><div id="userTag"></div></div></header>
+<div class="brand-sub" style="font-size:11.5px;letter-spacing:1.5px;color:#8a93a3;margin-top:2px;text-transform:uppercase">FAMILY LEDGER <span style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#eef4fc;color:#3269B2;font-weight:600;letter-spacing:.5px;text-transform:none">v1.0.0</span></div></div>
+</div><div class="row global-period"><button id="globalMonthButton" class="btn light" onclick="openGlobalMonthPicker()">2026 年 12 月 ▾</button><input id="globalMonth" type="month" class="month-picker-overlay" onchange="setGlobalMonth(this.value)"><button id="headerClosingBtn" class="btn" onclick="openClosingModal()">结账</button><input id="globalSearch" placeholder="搜摘要或金额" onkeydown="handleSearchKey(event)"><button id="headerSearchBtn" class="btn light" onclick="searchTransactions()">搜索</button><div id="userTag"></div></div></header>
 <div id="authView" class="auth"><div class="card"><h2>登录家庭账本</h2><div id="authMsg" class="notice hidden"></div><div id="loginForm"><div class="formrow single"><div><label>用户名</label><input id="loginUser" autocomplete="username" value=""></div><div><label>密码</label><input id="loginPass" type="password" autocomplete="current-password"></div></div><button class="btn" style="width:100%" onclick="login()">登录</button><p class="muted">首次使用？ <a href="#" onclick="showRegister();return false">创建独立账本</a></p></div><div id="registerForm" class="hidden"><div class="formrow single"><div><label>用户名（字母、数字、点、横线、下划线）</label><input id="regUser"></div><div><label>显示名称</label><input id="regName" placeholder="家庭成员"></div><div><label>账本名称</label><input id="regLedger" value="家庭账本"></div><div><label>密码（至少8位）</label><input id="regPass" type="password"></div></div><button class="btn" style="width:100%" onclick="register()">创建账本</button><p class="muted"><a href="#" onclick="showLogin();return false">返回登录</a></p></div></div></div>
 <div id="appView" class="wrap hidden"><div id="globalSearchResults" class="card hidden"></div><nav class="nav"><button class="active" data-page="home" onclick="page('home',this)">首页</button><button data-page="entry" onclick="page('entry',this)">记一笔</button><button data-page="flow" onclick="page('flow',this)">流水</button><button data-page="accounts" onclick="page('accounts',this)">账户</button><button data-page="reports" onclick="page('reports',this)">报表</button><button data-page="trial" onclick="page('trial',this)">科目余额表</button><button data-page="nodes" onclick="page('nodes',this)">科目</button><button data-page="settings" onclick="page('settings',this)">设置</button><button class="light" onclick="logout()">退出</button></nav>
 <section id="page-home">
@@ -1255,5 +1440,9 @@ document.addEventListener('mousemove',function(e){
   <div id="entryModalSlot"></div>
  </div>
 </div>
-
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost','127.0.0.1'].includes(location.hostname))) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+</script>
 </body></html>

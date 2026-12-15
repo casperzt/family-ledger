@@ -599,7 +599,7 @@ function toggle(tr){
     return (
         '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>家庭账本 · 报表</title><style>' + css + '</style></head><body' + (' class="embed"' if embed else '') + '><main>'
+        '<title>家庭账本 · 报表</title><style>' + css + DARK_CSS + '</style></head><body' + (' class="embed"' if embed else '') + '><main>'
         + ('' if embed else _backbar()) +
         '<h1>报表 · ' + YEAR + ' 年</h1>'
         '<form method=get style="margin-bottom:14px;display:flex;align-items:center;gap:8px"><label style="font-size:13px;color:#7B8796;margin:0">年份 </label>'
@@ -608,6 +608,53 @@ function toggle(tr){
         '<script>' + js + '</script></main></body></html>'
     )
 
+
+DARK_CSS = """
+/* 深色模式与移动端适配 */
+@media (prefers-color-scheme: dark){
+  :root{color-scheme:dark;--bg:#0d1117;--card:#161b22;--line:#2a3038;--ink:#e6edf3;--muted:#8b949e}
+  html,body{background:#0d1117!important;color:#e6edf3!important}
+  body{background:radial-gradient(1200px 400px at 50% -120px,#16243a 0%,#0d1117 62%) fixed,#0d1117!important}
+  main{color:#d6dee8}
+  h1,h3{color:#e6edf3!important}
+  .card{background:#161b22!important;border-color:#2a3038!important;box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 24px -18px rgba(0,0,0,.6)!important}
+  .muted{color:#8b949e!important}
+  .tabs button{background:#222b36!important;color:#aab6c6!important}
+  .tabs button:hover{background:#2b3644!important}
+  .tabs button.on,.tabs button.active{background:linear-gradient(135deg,#244d8f,#3269B2)!important;color:#fff!important}
+  table.mt thead th,table thead th{background:#1b2431!important;color:#9aa7b8!important;border-bottom-color:#2a3038!important}
+  table.mt th,table.mt td,th,td{border-bottom-color:#2a3038!important}
+  td,th{color:#d6dee8}
+  table.mt th.rowh,table.mt thead th.rowh{background:#161b22!important}
+  tr.sub th,tr.sub td{background:#171e27!important}
+  tr.mainrow:hover th,tr.mainrow:hover td{background:#1b2431!important}
+  tr.grp td{background:#1b2431!important}
+  tr.sum td{background:#1a2b40!important;color:#e6edf3!important}
+  td.neg{color:#f07373!important}
+  .blue{color:#8db7ee!important}
+  form label,.muted{color:#8b949e!important}
+  select,input{background:#121820!important;color:#e6edf3!important;border-color:#2a3038!important}
+  button{background:linear-gradient(135deg,#244d8f,#3269B2)!important;color:#fff!important}
+  .donut .center small{color:#8b949e!important}
+  .legend .lg em,.donuts .lg em{color:#8b949e!important}
+  .legend .lg b,.donuts .lg b{color:#e6edf3!important}
+  .card svg text{fill:#8b949e!important}
+  .card svg line{stroke:#2a3038!important}
+  .card svg circle[stroke="#f1f3f5"]{stroke:#2a3038!important}
+  .tip{background:#0d1117!important;border:1px solid #2a3038}
+  .lg:hover{background:#1b2431!important}
+}
+@media (max-width:800px){
+  main{padding:14px 12px!important}
+  .card{padding:16px!important;overflow-x:auto}
+  h1{font-size:20px!important}
+  .tabs{gap:4px}
+  .tabs button{padding:8px 12px!important;font-size:13px!important}
+  .donuts{grid-template-columns:1fr!important}
+  table.mt{min-width:900px}
+  body.embed main{padding:8px 2px 18px}
+}
+"""
 
 TB_CSS = """
 :root{--bg:#f5f6f8;--card:#fff;--line:#e6e8eb;--ink:#1d2129;--muted:#6b7280}
@@ -669,7 +716,7 @@ body.embed main{padding:4px 2px 18px}
 body.embed .card{padding:16px 18px!important}
 body.embed h1{font-size:20px!important}
 @media(max-width:700px){main{padding:14px 12px}.card{padding:16px!important}}
-"""
+""" + DARK_CSS
 
 
 def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embed: bool = False) -> str:

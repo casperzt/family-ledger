@@ -291,6 +291,13 @@ body{color:var(--ink2)}
 .theme-choices{display:flex;gap:8px;flex-wrap:wrap}
 .theme-choices .btn{min-height:40px!important;padding:0 16px;border-radius:8px;font-size:13.5px;box-shadow:none}
 .theme-choices .btn.active{background:linear-gradient(135deg,#244d8f,#3269B2)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 3px 10px rgba(50,105,178,.25)!important}
+#monthPickerPop{width:max-content!important;max-width:calc(100vw - 16px)!important;box-sizing:border-box}
+#monthPickerPop select{width:auto!important;flex:0 0 auto!important;min-height:38px!important;padding:6px 28px 6px 10px!important;border-radius:8px!important;font-size:14px!important;background:#fff!important;color:#303A49!important}
+#pmYear{width:116px!important}
+#pmMonth{width:96px!important}
+#monthPickerPop .btn{width:auto!important;flex:0 0 auto!important;height:38px!important;min-height:38px!important;padding:0 16px!important;border-radius:8px!important}
+@media(max-width:360px){#pmYear{width:102px!important}#pmMonth{width:82px!important}#monthPickerPop{padding:10px!important}}
+
 /* 深色模式：样式在 #theme-dark 中，由设置页的「外观」切换 */
 :root{color-scheme:light dark}
 
@@ -459,6 +466,7 @@ body{color:var(--ink2)}
   #globalSearchResults .subline{color:#8b949e!important}
   .kw,mark.kw{color:#8db7ee!important}
   #monthPickerPop{background:#161b22!important;border-color:#2a3038!important;box-shadow:0 10px 30px rgba(0,0,0,.45)!important}
+  #monthPickerPop select{background:#121820!important;color:#e6edf3!important;border-color:#2a3038!important}
   #entryModalBody>div:first-child{background:#161b22!important;border-color:#2a3038!important}
   #entryModalBody>div:first-child b{color:#e6edf3!important}
   #entryModalSlot .card{background:#161b22!important;border-color:#2a3038!important}
@@ -1326,7 +1334,11 @@ function openGlobalMonthPicker(){
     +Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'"'+(i+1===m?' selected':'')+'>'+(i+1)+' 月</option>').join('')
     +'</select><button class="btn" style="min-height:36px;padding:6px 14px" onclick="applyMonthPicker()">确定</button></div>';
   document.body.appendChild(pop);
-  setTimeout(()=>{document.addEventListener('mousedown',function h(e){if(!pop.contains(e.target)&&e.target!==b){closeMonthPicker();document.removeEventListener('mousedown',h)}})},0);
+  setTimeout(()=>{
+    let pr=pop.getBoundingClientRect();
+    if(pr.right>window.innerWidth-8)pop.style.left=Math.max(8,window.innerWidth-pr.width-8)+'px';
+    document.addEventListener('mousedown',function h(e){if(!pop.contains(e.target)&&e.target!==b){closeMonthPicker();document.removeEventListener('mousedown',h)}})
+  },0);
 }
 function applyMonthPicker(){
   let y=$('pmYear').value, m=String($('pmMonth').value).padStart(2,'0');

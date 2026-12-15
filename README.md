@@ -56,6 +56,8 @@ sudo ./install.sh
 
 也可以直接使用 `deploy/install-linux.sh`（与 `server/install.sh` 内容一致）。
 
+安装脚本会同时安装每日 03:15 的自动备份任务。
+
 ### macOS 客户端
 
 ```bash

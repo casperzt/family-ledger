@@ -36,6 +36,8 @@ sudo PORT=8000 \
 
 安装脚本会：复制程序、创建目录、构建 `family-ledger:v1.0.0` 镜像、启动容器并等待 `/health` 返回 200。
 
+同时会在 root crontab 安装每日 03:15 自动备份任务，备份写入 `BACKUP_DIR`（默认 `/srv/timemachine/family-ledger-v1-backup`）。
+
 ## 3. 首次使用
 
 1. 浏览器打开 `http://<服务器IP>:8000`

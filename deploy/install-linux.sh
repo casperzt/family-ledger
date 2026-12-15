@@ -65,6 +65,9 @@ if [[ "$ok" != "1" ]]; then
   exit 1
 fi
 
+echo "==> 安装每日自动备份任务"
+sh "$PREFIX/scripts/install_backup_cron.sh"
+
 HOST_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo
 echo "安装完成。"

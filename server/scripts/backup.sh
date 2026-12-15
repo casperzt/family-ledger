@@ -2,7 +2,32 @@
 set -eu
 export TZ=Asia/Shanghai
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+
+if [ -n "${LEDGER_DB:-}" ]; then
+  DB="$LEDGER_DB"
+elif [ -f /opt/family-ledger-v1/data-8000/family-ledger.db ]; then
+  DB=/opt/family-ledger-v1/data-8000/family-ledger.db
+elif [ -f /opt/family-ledger-v1/data/family-ledger.db ]; then
+  DB=/opt/family-ledger-v1/data/family-ledger.db
+else
+  echo "ERROR: 找不到 V1 数据库（data-8000 或 data）" >&2
+  exit 1
+fi
+
+BACKUP_ROOT="${LEDGER_BACKUP_ROOT:-/srv/timemachine/family-ledger-v1-backup}"
 mountpoint -q /srv/timemachine || { echo 'ERROR: /srv/timemachine is not mounted; refusing backup' >&2; exit 1; }
-python3 "$ROOT/backup.py" --tier daily
-[ "$(date +%d)" = "01" ] && python3 "$ROOT/backup.py" --tier monthly
-[ "$(date +%m-%d)" = "01-01" ] && python3 "$ROOT/backup.py" --tier yearly
+
+run_tier() {
+  python3 "$ROOT/backup.py" \
+    --db "$DB" \
+    --backup-root "$BACKUP_ROOT" \
+    --tier "$1"
+}
+
+run_tier daily
+[ "$(date +%d)" = "01" ] && run_tier monthly
+[ "$(date +%m-%d)" = "01-01" ] && run_tier yearly
+
+# 备份目录会挂载给容器内 UID 10001 使用；root 执行后统一改回该用户，保证 Web 端能列出/恢复。
+find "$BACKUP_ROOT" -maxdepth 1 -type f -name 'family-ledger-ledger*.json' \
+  -exec chown 10001:10001 {} + -exec chmod 600 {} +

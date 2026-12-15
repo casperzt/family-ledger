@@ -1,0 +1,16 @@
+Family Ledger Server V1.0.0 — verification record
+
+Automated tests
+- `python -m unittest discover -s tests -v`: 21 tests passed.
+- Coverage: V0.2 copy-only migration and draft normalization; single-user registration; browser and Mac Bearer login/logout; V1 API routes; signed journal lines and zero-sum posting; auto-unpost/edit/repost; global-period enforcement; month-by-month close order; no empty future close; delta-only re-close; latest-month-only reversal including all monthly/yearly delta vouchers; December year-close; hierarchical expense/trend reports; memo create/delete without historical mutation; API and host backups; V0.3 backup compatibility without signed_fen; MoneyWiz Y/D/M dates, per-account running balance reconciliation, one aggregate opening voucher, transfer-row deduplication, import idempotency and all-or-nothing rollback on mismatch.
+
+Static checks
+- `python -m py_compile app/main.py scripts/migrate_v02_to_v1.py scripts/import_moneywiz.py scripts/backup.py scripts/hash_password.py`: passed.
+- `node --check` on the extracted inline UI JavaScript: passed.
+- PyYAML parse of `docker-compose.yml`: passed; host port binds to required `LAN_BIND_IP:8001`, not `0.0.0.0`.
+- OpenAPI generation: passed; 61 paths, all required `/api/v1/*` endpoints present.
+- Shell syntax (`sh -n`) for backup and cron scripts: passed.
+- Manual V0.3 in-place upgrade smoke test: passed; old debit/credit lines were converted to signed_fen, balanced legacy drafts were posted, empty drafts were removed, fixed account names and code 40 were normalized, and DB user_version became 4.
+
+Deployment limitation
+- Docker image build and container startup were not run in the authoring environment because Docker CLI/daemon is unavailable. Compose YAML and deployment bindings were statically validated; run `docker compose build --no-cache && docker compose up -d` on the Debian 13 LAN host as described in README.md.

@@ -1,0 +1,20 @@
+Family Ledger Server V1.0.0
+
+Source baseline:
+- Original user-selected package: Family-Ledger-V0.3.0.zip
+- Original service: app/main.py (FastAPI + SQLite)
+- Original browser UI: app/static/index.html
+
+V1.0.0 changes:
+- Saved vouchers post immediately; no draft/confirmed workflow is exposed.
+- Voucher edits automatically rebuild and repost balanced signed journal lines.
+- User voucher kinds restricted to expense/income/transfer; opening balances use system opening vouchers.
+- Signed journal amount `signed_fen` is canonical; legacy debit-credit values migrate as debit-credit.
+- Monthly close is strictly sequential by calendar month; empty future months cannot be closed; re-close posts only residual difference; reverse removes all close-delta vouchers for the latest month; December also closes the year.
+- Reversal is latest-close-only.
+- Global period, yearly three-line trend, hierarchical expense report, memo autocomplete/delete.
+- MoneyWiz Report.csv import with account sections, Y/D/M date parsing, running balance checks, one aggregate opening voucher and reconciliation report.
+- API V1 frozen field contract for Mac client.
+- Existing V0.3 databases are upgraded in place at startup; V0.2 migration writes a separate destination database.
+
+The original V0.3 ZIP was retained unchanged in the conversation Library.

@@ -599,7 +599,7 @@ function toggle(tr){
     return (
         '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>家庭账本 · 报表</title><style>' + css + DARK_CSS + '</style></head><body' + (' class="embed"' if embed else '') + '><main>'
+        '<title>家庭账本 · 报表</title><style>' + css + '</style>' + _dark_style() + '</head><body' + (' class="embed"' if embed else '') + '><main>'
         + ('' if embed else _backbar()) +
         '<h1>报表 · ' + YEAR + ' 年</h1>'
         '<form method=get style="margin-bottom:14px;display:flex;align-items:center;gap:8px"><label style="font-size:13px;color:#7B8796;margin:0">年份 </label>'
@@ -716,7 +716,10 @@ body.embed main{padding:4px 2px 18px}
 body.embed .card{padding:16px 18px!important}
 body.embed h1{font-size:20px!important}
 @media(max-width:700px){main{padding:14px 12px}.card{padding:16px!important}}
-""" + DARK_CSS
+"""
+
+def _dark_style():
+    return '<style id="report-theme-dark" media="(prefers-color-scheme: dark)">' + DARK_CSS + '</style>'
 
 
 def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embed: bool = False) -> str:
@@ -862,7 +865,7 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
     return (
         '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<title>科目余额表</title><style>{TB_CSS}</style></head><body' + (' class="embed"' if embed else '') + '><main>'
+        f'<title>科目余额表</title><style>{TB_CSS}</style>{_dark_style()}</head><body' + (' class="embed"' if embed else '') + '><main>'
         + ('' if embed else _backbar()) +
         f'<h1>科目余额表</h1><div class="card">{form}'
         f'<p class="muted">期间 {escape(start)} 至 {escape(end)}；资产取借方余额、负债与净资产取贷方余额（出现反方向显示为负数）</p>'
@@ -908,7 +911,7 @@ def build_ledger(db_path: str, ledger_id: int, account_code: str, year: str) -> 
     return (
         '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<title>账册 · {escape(acct["name"])}</title><style>{TB_CSS}</style></head><body><main>'
+        f'<title>账册 · {escape(acct["name"])}</title><style>{TB_CSS}</style>{_dark_style()}</head><body><main>'
         + _backbar() +
         f'<h1>账册 · {escape(acct["code"])} {escape(acct["name"])}（{escape(year)} 年）</h1>'
         f'<div class="card"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'

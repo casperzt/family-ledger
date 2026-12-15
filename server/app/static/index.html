@@ -287,9 +287,83 @@ body{color:var(--ink2)}
 #globalSearchResults .item-main b{font-size:13.5px}
 @media(max-width:700px){.toolbar .fld{flex:1 1 140px}.toolbar input[type=date]{width:100%}.settings-grid .card{padding:16px}.node-search-wrap{width:100%}#globalSearch{width:150px}}
 
-/* 深色模式 */
+.theme-choices{display:flex;gap:8px;flex-wrap:wrap}
+.theme-choices .btn{min-height:40px!important;padding:0 16px;border-radius:8px;font-size:13.5px;box-shadow:none}
+.theme-choices .btn.active{background:linear-gradient(135deg,#244d8f,#3269B2)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 3px 10px rgba(50,105,178,.25)!important}
+/* 深色模式：样式在 #theme-dark 中，由设置页的「外观」切换 */
 :root{color-scheme:light dark}
-@media (prefers-color-scheme: dark){
+
+/* iPad / iPhone 适配 */
+@media (max-width: 900px){
+  header{padding:12px 14px!important;gap:12px!important;flex-wrap:wrap}
+  header > div:first-child{min-width:0}
+  .global-period{width:100%;margin-left:0!important;justify-content:flex-start;gap:8px}
+  #globalSearch{width:auto!important;flex:1 1 180px;min-width:140px}
+  .wrap{padding:0 14px 70px;margin:14px auto}
+  .nav{padding:10px 0 14px;gap:4px;flex-wrap:nowrap}
+  .nav button{padding:8px 12px!important;min-height:40px;font-size:13.5px}
+  .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px}
+  .kpi{min-height:112px;padding:16px 16px}
+  .kpi-value{font-size:clamp(24px,3.2vw,30px)!important}
+  .flow-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+  #flowList table,#accountRegister table{white-space:nowrap}
+  .flow-tile{padding:12px 14px}
+  .card{padding:16px!important}
+  .section-title{flex-wrap:wrap;align-items:flex-start}
+  .toolbar .fld{flex:1 1 140px}
+  .toolbar .btn{flex:0 1 auto}
+  .settings-grid{grid-template-columns:1fr!important;gap:12px}
+  #entryModalBody{width:min(680px,100%)!important}
+  #entryModalBody>div:first-child{padding:14px 18px!important}
+  #entryModalSlot .card{padding:16px 18px!important}
+  #globalSearchResults{top:88px!important}
+}
+@media (max-width: 560px){
+  header{padding:10px 10px!important;gap:8px!important}
+  header > div:first-child{gap:8px!important}
+  .brand{font-size:20px!important;letter-spacing:1px!important}
+  .brand-sub{display:none!important}
+  .global-period{display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto;width:100%;gap:8px!important;align-items:center}
+  #globalMonthButton{grid-column:1;grid-row:1}
+  #headerClosingBtn{grid-column:2;grid-row:1}
+  #userTag{grid-column:4;grid-row:1;justify-self:end;padding:3px 10px 3px 3px!important}
+  #globalSearch{grid-column:1/4;grid-row:2;flex:none!important;width:100%!important}
+  #headerSearchBtn{grid-column:4;grid-row:2}
+  .global-period .btn{padding:8px 11px!important;min-height:40px}
+  .wrap{margin:10px auto;padding:0 10px 64px}
+  .nav button{padding:7px 10px!important;font-size:13px}
+  .toolbar .fld{flex:1 1 100%!important}
+  .toolbar .btn{flex:1 1 auto!important}
+  .toolbar input[type=date]{width:100%!important}
+  .kpi-grid{grid-template-columns:1fr!important}
+  .flow-grid{grid-template-columns:1fr!important}
+  .kpi{padding:14px 16px;min-height:104px}
+  .kpi-value{font-size:24px!important}
+  .flow-num{font-size:20px!important}
+  .formrow{gap:8px}
+  .section-title h2,.card h2{font-size:20px!important}
+  .entryTable{min-width:560px}
+  .card{padding:14px!important}
+  #txnDate{width:100%!important;max-width:none}
+  .entry-actions .btn{flex:1 1 auto}
+  .settings-grid .btn{font-size:12.5px!important}
+  .settings-grid .section-title{gap:8px}
+  #closingModal .card,#exportModal .card,#nodeModal .card,#ledgerModal .card,#ledgerEditModal .card{padding:18px!important}
+  #closingMonths>div{height:54px!important;font-size:12px!important}
+  #closingModal .row{margin-bottom:8px!important}
+  .modal-foot{flex-wrap:wrap}
+  .modal-foot .btn{flex:1 1 auto}
+  #globalSearchResults{width:94vw!important;top:82px!important;padding:12px!important}
+  #globalSearchResults .section-title{margin:-12px -12px 6px!important;padding:12px!important}
+  #entryModal{padding:8px!important}
+  #entryModalBody>div:first-child{padding:12px 14px!important}
+  #entryModalSlot .card{padding:14px 14px 18px!important}
+  .calc{max-width:100%!important}
+  .auth{padding:0 12px}
+  #authView .card{padding:20px!important}
+}
+</style>
+<style id="theme-dark" media="(prefers-color-scheme: dark)">
   :root{--brand:#5b8fd9;--brand-dark:#3f6ea8;--ok:#4cbf8b;--danger:#f07373;--warn:#e5ad4d;--ink:#e6edf3;--muted2:#9aa7b8;--line:#2a3038;--thead:#1b2431;--rowline:#2a3038;--rowhover:#1b2431;--softblue:#1a2b40;--ink2:#e6edf3;--muted3:#8b949e;--faint:#8b949e}
   html,body{background:#0d1117!important;color:#e6edf3!important}
   body{background:radial-gradient(1200px 400px at 50% -120px,#16243a 0%,#0d1117 62%) fixed,#0d1117!important}
@@ -400,78 +474,42 @@ body{color:var(--ink2)}
   .donuts .lg b{color:#e6edf3!important}
   #homeComposition .donut svg circle:first-child{stroke:#2a3038!important}
   ::-webkit-scrollbar-thumb{background:#3a4553!important}
+</style>
+<script>
+function currentTheme(){return localStorage.getItem('familyledger.theme')||'auto'}
+function themeMedia(mode){return mode==='dark'?'all':(mode==='light'?'not all':'(prefers-color-scheme: dark)')}
+function applyTheme(mode){
+  var el=document.getElementById('theme-dark');
+  if(el) el.media=themeMedia(mode);
+  document.documentElement.style.colorScheme=mode==='light'?'light':(mode==='dark'?'dark':'light dark');
+  updateThemeMeta(); syncAllFrameThemes();
 }
-
-/* iPad / iPhone 适配 */
-@media (max-width: 900px){
-  header{padding:12px 14px!important;gap:12px!important;flex-wrap:wrap}
-  header > div:first-child{min-width:0}
-  .global-period{width:100%;margin-left:0!important;justify-content:flex-start;gap:8px}
-  #globalSearch{width:auto!important;flex:1 1 180px;min-width:140px}
-  .wrap{padding:0 14px 70px;margin:14px auto}
-  .nav{padding:10px 0 14px;gap:4px;flex-wrap:nowrap}
-  .nav button{padding:8px 12px!important;min-height:40px;font-size:13.5px}
-  .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px}
-  .kpi{min-height:112px;padding:16px 16px}
-  .kpi-value{font-size:clamp(24px,3.2vw,30px)!important}
-  .flow-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
-  #flowList table,#accountRegister table{white-space:nowrap}
-  .flow-tile{padding:12px 14px}
-  .card{padding:16px!important}
-  .section-title{flex-wrap:wrap;align-items:flex-start}
-  .toolbar .fld{flex:1 1 140px}
-  .toolbar .btn{flex:0 1 auto}
-  .settings-grid{grid-template-columns:1fr!important;gap:12px}
-  #entryModalBody{width:min(680px,100%)!important}
-  #entryModalBody>div:first-child{padding:14px 18px!important}
-  #entryModalSlot .card{padding:16px 18px!important}
-  #globalSearchResults{top:88px!important}
+function syncFrameTheme(f){
+  try{var d=f&&f.contentDocument;if(!d)return;var s=d.getElementById('report-theme-dark');if(s)s.media=themeMedia(currentTheme());}catch(e){}
 }
-@media (max-width: 560px){
-  header{padding:10px 10px!important;gap:8px!important}
-  header > div:first-child{gap:8px!important}
-  .brand{font-size:20px!important;letter-spacing:1px!important}
-  .brand-sub{display:none!important}
-  .global-period{display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto;width:100%;gap:8px!important;align-items:center}
-  #globalMonthButton{grid-column:1;grid-row:1}
-  #headerClosingBtn{grid-column:2;grid-row:1}
-  #userTag{grid-column:4;grid-row:1;justify-self:end;padding:3px 10px 3px 3px!important}
-  #globalSearch{grid-column:1/4;grid-row:2;flex:none!important;width:100%!important}
-  #headerSearchBtn{grid-column:4;grid-row:2}
-  .global-period .btn{padding:8px 11px!important;min-height:40px}
-  .wrap{margin:10px auto;padding:0 10px 64px}
-  .nav button{padding:7px 10px!important;font-size:13px}
-  .toolbar .fld{flex:1 1 100%!important}
-  .toolbar .btn{flex:1 1 auto!important}
-  .toolbar input[type=date]{width:100%!important}
-  .kpi-grid{grid-template-columns:1fr!important}
-  .flow-grid{grid-template-columns:1fr!important}
-  .kpi{padding:14px 16px;min-height:104px}
-  .kpi-value{font-size:24px!important}
-  .flow-num{font-size:20px!important}
-  .formrow{gap:8px}
-  .section-title h2,.card h2{font-size:20px!important}
-  .entryTable{min-width:560px}
-  .card{padding:14px!important}
-  #txnDate{width:100%!important;max-width:none}
-  .entry-actions .btn{flex:1 1 auto}
-  .settings-grid .btn{font-size:12.5px!important}
-  .settings-grid .section-title{gap:8px}
-  #closingModal .card,#exportModal .card,#nodeModal .card,#ledgerModal .card,#ledgerEditModal .card{padding:18px!important}
-  #closingMonths>div{height:54px!important;font-size:12px!important}
-  #closingModal .row{margin-bottom:8px!important}
-  .modal-foot{flex-wrap:wrap}
-  .modal-foot .btn{flex:1 1 auto}
-  #globalSearchResults{width:94vw!important;top:82px!important;padding:12px!important}
-  #globalSearchResults .section-title{margin:-12px -12px 6px!important;padding:12px!important}
-  #entryModal{padding:8px!important}
-  #entryModalBody>div:first-child{padding:12px 14px!important}
-  #entryModalSlot .card{padding:14px 14px 18px!important}
-  .calc{max-width:100%!important}
-  .auth{padding:0 12px}
-  #authView .card{padding:20px!important}
+function syncAllFrameThemes(){
+  ['reportsFrame','trialFrame'].forEach(function(id){var f=document.getElementById(id);if(f)syncFrameTheme(f)});
 }
-</style></head><body>
+function updateThemeMeta(){
+  var mode=currentTheme();
+  var dark=mode==='dark'||(mode==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#0d1117':'#3269B2');
+  document.querySelectorAll('[data-theme-choice]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-theme-choice')===mode)});
+}
+function setTheme(mode){
+  if(['auto','light','dark'].indexOf(mode)<0)mode='auto';
+  try{localStorage.setItem('familyledger.theme',mode)}catch(e){}
+  applyTheme(mode);
+}
+(function(){
+  var mode=currentTheme();
+  var el=document.getElementById('theme-dark');
+  if(el) el.media=themeMedia(mode);
+  document.documentElement.style.colorScheme=mode==='light'?'light':(mode==='dark'?'dark':'light dark');
+  document.addEventListener('DOMContentLoaded',function(){updateThemeMeta();syncAllFrameThemes()});
+  if(window.matchMedia){var mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',function(){if(currentTheme()==='auto'){updateThemeMeta();syncAllFrameThemes()}})}
+})();
+</script></head><body>
 <header><div style="display:flex;align-items:center;gap:12px">
 <div style="width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#14264a 0%,#244d8f 55%,#3269B2 100%);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:21px;letter-spacing:1px;box-shadow:0 6px 16px rgba(50,105,178,.35),inset 0 1px 0 rgba(255,255,255,.25)">账</div>
 <div><div class="brand" style="font-size:23px;font-weight:800;letter-spacing:2px;line-height:1.2;background:linear-gradient(90deg,#16233a,#3269B2);-webkit-background-clip:text;background-clip:text;color:transparent">家庭账务系统</div>
@@ -512,6 +550,7 @@ body{color:var(--ink2)}
 <section id="page-settings" class="hidden"><div class="settings-grid">
 <div class="card settings-card"><div class="section-title"><h3>账套</h3><button class="btn light" onclick="openLedgerModal()">新增账套</button></div><div id="ledgerList"></div><div class="muted settings-desc">一个账套对应一个登录账号，数据互相隔离。删除账套会连同凭证一起删除，不能撤销。</div></div>
 <div class="card settings-card"><div class="section-title"><h3>常用摘要</h3><button class="btn light" onclick="addMemo()">新增摘要</button></div><div id="memoSettings"></div></div>
+<div class="card settings-card"><div class="section-title"><h3>外观</h3></div><div class="theme-choices"><button class="btn light" data-theme-choice="auto" onclick="setTheme('auto')">跟随系统</button><button class="btn light" data-theme-choice="light" onclick="setTheme('light')">浅色模式</button><button class="btn light" data-theme-choice="dark" onclick="setTheme('dark')">深色模式</button></div><div class="muted settings-desc">深色模式会同时应用到网页、报表和科目余额表。</div></div>
 <div class="card settings-card"><div class="section-title"><h3>结账记录</h3></div><div id="closingList"></div></div>
 <div class="card settings-card" id="renumberCard"><div class="section-title"><h3>凭证编号</h3><div class="row"><button class="btn light" onclick="renumberVouchers()">整理凭证号</button><button class="btn light" onclick="clearRenumber()">恢复自动编号</button></div></div><div class="muted settings-desc">整理：按录入顺序把每月凭证固定为 1、2、3…，之后删除留空号；恢复：回到自动前补号（默认）。</div></div>
 <div class="card settings-card"><div class="section-title"><h3>导出</h3><button class="btn" onclick="openExportModal()">导出到 Excel</button></div><div class="muted settings-desc">导出全部凭证分录、凭证一览、账户科目余额为一个 .xlsx 文件，浏览器会弹出保存位置。</div></div>
@@ -800,8 +839,10 @@ function goLedger(){
 var frameTimers={};
 function loadFrame(id,url){
   var f=$(id); if(!f)return;
+  f.onload=function(){fitFrame(f);syncFrameTheme(f)};
   if(f.getAttribute('data-loaded')!=='1'){f.src=url;f.setAttribute('data-loaded','1');}
   fitFrame(f);
+  syncFrameTheme(f);
   clearInterval(frameTimers[id]);
   frameTimers[id]=setInterval(function(){
     if($('page-'+id.replace('Frame','')).classList.contains('hidden')){clearInterval(frameTimers[id]);return}

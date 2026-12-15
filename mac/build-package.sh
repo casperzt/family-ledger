@@ -23,21 +23,26 @@ cp "$ROOT/packaging/Info.plist" "$APP/Contents/Info.plist"
 cp "$ROOT/packaging/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 chmod +x "$APP/Contents/MacOS/$APP_NAME"
 
-echo "==> ad-hoc 签名"
+echo "==> 清理扩展属性并 ad-hoc 签名"
+xattr -cr "$APP"
 codesign --force --deep --sign - "$APP"
+xattr -cr "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 echo "==> 生成 zip"
 rm -f "$ARTIFACT_PREFIX.zip"
-ditto -c -k --sequesterRsrc --keepParent "$APP" "$ARTIFACT_PREFIX.zip"
+xattr -cr "$APP"
+ditto -c -k --norsrc --noextattr --noqtn --keepParent "$APP" "$ARTIFACT_PREFIX.zip"
 
 echo "==> 生成 dmg"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-ditto "$APP" "$STAGE/$APP_NAME.app"
+ditto --norsrc --noextattr --noqtn "$APP" "$STAGE/$APP_NAME.app"
+xattr -cr "$STAGE/$APP_NAME.app"
 ln -s /Applications "$STAGE/Applications"
 rm -f "$ARTIFACT_PREFIX.dmg"
 hdiutil create -volname "家庭账本" -srcfolder "$STAGE" -ov -format UDZO "$ARTIFACT_PREFIX.dmg" >/dev/null
+xattr -cr "$APP"
 
 echo "==> 完成"
 ls -lh "$APP" "$ARTIFACT_PREFIX.zip" "$ARTIFACT_PREFIX.dmg"

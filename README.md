@@ -34,6 +34,10 @@ docs/      安装说明、用户手册、部署文档、设计规范、演示截
 deploy/    Linux 一键安装脚本
 ```
 
+## 下载
+
+- Linux 服务端与 macOS 客户端安装包：[GitHub Releases](https://github.com/casperzt/family-ledger/releases/latest)
+
 ## 快速开始
 
 ### Linux 服务端

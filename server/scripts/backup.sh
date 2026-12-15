@@ -2,19 +2,29 @@
 set -eu
 export TZ=Asia/Shanghai
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+PREFIX="$(CDPATH= cd -- "$ROOT/.." && pwd)"
+
+# 安装脚本会生成 .env（DATA_DIR / BACKUP_DIR 等）；手动救急也可以用环境变量覆盖。
+if [ -f "$PREFIX/.env" ]; then
+  set -a
+  . "$PREFIX/.env"
+  set +a
+fi
 
 if [ -n "${LEDGER_DB:-}" ]; then
   DB="$LEDGER_DB"
-elif [ -f /opt/family-ledger-v1/data-8000/family-ledger.db ]; then
-  DB=/opt/family-ledger-v1/data-8000/family-ledger.db
-elif [ -f /opt/family-ledger-v1/data/family-ledger.db ]; then
-  DB=/opt/family-ledger-v1/data/family-ledger.db
+elif [ -f "$PREFIX/data-8000/family-ledger.db" ]; then
+  DB="$PREFIX/data-8000/family-ledger.db"
+elif [ -n "${DATA_DIR:-}" ] && [ -f "$DATA_DIR/family-ledger.db" ]; then
+  DB="$DATA_DIR/family-ledger.db"
+elif [ -f "$PREFIX/data/family-ledger.db" ]; then
+  DB="$PREFIX/data/family-ledger.db"
 else
-  echo "ERROR: 找不到 V1 数据库（data-8000 或 data）" >&2
+  echo "ERROR: 找不到 V1 数据库（data-8000、DATA_DIR 或 data）" >&2
   exit 1
 fi
 
-BACKUP_ROOT="${LEDGER_BACKUP_ROOT:-/srv/timemachine/family-ledger-v1-backup}"
+BACKUP_ROOT="${LEDGER_BACKUP_ROOT:-${BACKUP_DIR:-/srv/timemachine/family-ledger-v1-backup}}"
 mountpoint -q /srv/timemachine || { echo 'ERROR: /srv/timemachine is not mounted; refusing backup' >&2; exit 1; }
 
 run_tier() {

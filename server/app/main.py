@@ -825,6 +825,36 @@ def ledger_api(account: str, start: Optional[str] = None, end: Optional[str] = N
         return {'account': {'code': a['code'], 'name': a['name'], 'kind': a['kind']},
                 'start': start, 'end': end, 'opening_fen': sign * opening, 'rows': out}
 
+@app.get('/api/subject-balance')
+def subject_balance(subject: str, as_of: Optional[str] = None, ctx=Depends(current)):
+    with db() as c:
+        ledger(c, ctx); lid = ctx['ledger_id']
+        parts = (subject or '').split(':')
+        if len(parts) != 2 or parts[0] not in ('account', 'category') or not parts[1].isdigit():
+            raise HTTPException(400, '科目格式不正确')
+        typ, sid = parts[0], int(parts[1])
+        as_of = as_of or date.today().isoformat()
+        try:
+            date.fromisoformat(as_of)
+        except Exception:
+            raise HTTPException(400, '日期格式不正确')
+        if typ == 'account':
+            a = c.execute('SELECT id,code,name,kind FROM accounts WHERE ledger_id=? AND id=?', (lid, sid)).fetchone()
+            if not a: raise HTTPException(404, '科目不存在')
+            bal = acct_balance(c, lid, sid, as_of)
+            return {'type': 'account', 'id': sid, 'code': a['code'], 'name': a['name'], 'kind': a['kind'],
+                    'as_of': as_of, 'balance_fen': bal, 'label': '余额', 'detail': '截至 ' + as_of}
+        cat = c.execute('SELECT id,code,name,kind FROM categories WHERE ledger_id=? AND id=?', (lid, sid)).fetchone()
+        if not cat: raise HTTPException(404, '科目不存在')
+        m = as_of[:7]
+        r = c.execute("""SELECT COALESCE(SUM(j.signed_fen),0) s FROM journal_lines j JOIN vouchers v ON v.id=j.voucher_id
+            WHERE j.category_id=? AND v.ledger_id=? AND v.status='posted' AND v.is_system=0 AND v.txn_date>=? AND v.txn_date<=?""",
+            (sid, lid, m + '-01', as_of)).fetchone()
+        signed = int(r['s'] or 0)
+        bal = -signed if cat['kind'] == 'income' else signed
+        return {'type': 'category', 'id': sid, 'code': cat['code'], 'name': cat['name'], 'kind': cat['kind'],
+                'as_of': as_of, 'balance_fen': bal, 'label': '本月累计', 'detail': m + ' 截至 ' + as_of}
+
 @app.post('/api/vouchers/renumber')
 def renumber_vouchers(ctx=Depends(current)):
     """按录入顺序（id）给每月凭证固定 1..n 编号，之后删除不再前补。"""

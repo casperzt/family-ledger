@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#3269B2"><link rel="icon" href="/static/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png"><link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png"><link rel="manifest" href="/static/manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="家庭账本"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>家庭账务系统</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202124;background:#f5f6f8;font-synthesis:none}*{box-sizing:border-box}body{margin:0}header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #e5e7eb;padding:14px max(16px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between}.brand{font-weight:750;font-size:19px}.muted{color:#737985;font-size:13px}.global-period{flex-wrap:wrap;justify-content:flex-end}.month-picker-overlay{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-10000px}.memo-option{display:inline-flex;gap:2px}.memo-option .btn{padding:7px 10px;min-height:34px}.wrap{max-width:1120px;margin:20px auto;padding:0 16px 80px}.nav{display:flex;gap:8px;overflow:auto;padding:10px 0 16px}.nav button,.btn{border:0;border-radius:11px;padding:12px 16px;min-height:46px;background:#202124;color:white;font:inherit;cursor:pointer;white-space:nowrap}.nav button{background:#e9ebef;color:#222}.nav button.active{background:#202124;color:#fff}.btn.light{background:#eef0f3;color:#222}.btn.danger{background:#a92828}.btn:disabled{opacity:.5}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:#fff;border:1px solid #e6e8eb;border-radius:15px;padding:16px;margin-bottom:14px;min-width:0}.card h2,.card h3{margin:0 0 14px}.big{font-size:clamp(22px,3vw,30px);font-weight:750;margin-top:8px;overflow-wrap:anywhere}.label{font-size:13px;color:#6d7480}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row>*{min-width:0}.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.formrow.single{grid-template-columns:1fr}input,select,textarea{width:100%;min-width:0;border:1px solid #d5d9df;border-radius:10px;background:#fff;padding:13px 12px;font:inherit;min-height:48px}textarea{min-height:80px}label{display:block;font-size:13px;color:#606773;margin-bottom:6px}.field{min-width:0;flex:1}.hidden{display:none!important}.notice{background:#eef6ff;color:#24435f;border-radius:10px;padding:12px;margin:10px 0;font-size:14px}.error{background:#fff0f0;color:#9c2222}.good{background:#edf8f0;color:#21623a}.balance-bad{color:#bd2424;font-weight:700;background:#fff0f0;border-radius:10px;padding:12px;margin:12px 0}.nr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f0f2f4}.nr .nm{display:flex;align-items:center;gap:8px;min-width:0;flex:1}.nr.kids .nm{cursor:pointer}.nr .code{color:#9aa3af;font-size:12.5px;font-variant-numeric:tabular-nums;min-width:52px}.nr .tw{width:14px;color:#9aa3af;display:inline-block}.nr .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nr .row{display:flex;gap:6px;flex:none}.nr.hidden{display:none}
-.entryTable{width:100%;min-width:600px;border-collapse:collapse;font-size:14px}.entryTable th{text-align:left;font-weight:600;color:#6b7280;font-size:12.5px;padding:6px 4px;border-bottom:1px solid #e6e8eb}.entryTable td{padding:6px 4px;border-bottom:1px solid #f0f2f4;vertical-align:middle}.entryTable .num{text-align:right}.entryTable select,.entryTable input{width:100%;min-height:38px;padding:7px 9px;border:1px solid #d5d9df;border-radius:9px;font:inherit;background:#fff}.entryTable input.num{text-align:right;font-variant-numeric:tabular-nums}.entryTable .rowdel{border:0;background:#f3f4f6;border-radius:9px;width:30px;height:30px;cursor:pointer;color:#6b7280}
+.entryTable{width:100%;min-width:720px;border-collapse:collapse;font-size:14px}.entryTable th{text-align:left;font-weight:600;color:#6b7280;font-size:12.5px;padding:6px 4px;border-bottom:1px solid #e6e8eb}.entryTable td{padding:6px 4px;border-bottom:1px solid #f0f2f4;vertical-align:middle}.entryTable .num{text-align:right}.entryTable select,.entryTable input{width:100%;min-height:38px;padding:7px 9px;border:1px solid #d5d9df;border-radius:9px;font:inherit;background:#fff}.entryTable input.num{text-align:right;font-variant-numeric:tabular-nums}.entryTable .rowdel{border:0;background:#f3f4f6;border-radius:9px;width:30px;height:30px;cursor:pointer;color:#6b7280}
 .item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;border-bottom:1px solid #edf0f2}.item:last-child{border-bottom:0}.item-main{min-width:0}.code{font-size:11px;color:#8a9099;margin-right:7px;font-variant-numeric:tabular-nums}.amount{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}.negative{color:#c32727}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tabs button{border:0;border-radius:9px;padding:10px 13px;background:#eceef1;min-height:44px}.tabs button.active{background:#222;color:#fff}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #edf0f2;vertical-align:top}th{color:#747b86;font-weight:600;white-space:nowrap}.right{text-align:right}.subline{font-size:12px;color:#737985;margin-top:4px}.bar{height:9px;background:#eceff2;border-radius:99px;overflow:hidden;min-width:90px}.bar>i{display:block;height:100%;background:#555;border-radius:99px}.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}.calc button{border:0;background:#eceef1;border-radius:10px;min-height:48px;font-size:18px;font-weight:650}.calc button.eq{background:#222;color:white}.calc button.wide{grid-column:span 2}.muted-small{font-size:11px;color:#89909a}summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.pill{display:inline-block;border-radius:99px;background:#eef0f3;padding:4px 8px;font-size:12px}.memo-pill{min-height:44px;padding:10px 12px}.auth{max-width:420px;margin:8vh auto;padding:0 16px}.auth .card{padding:22px}.tree{padding-left:16px;border-left:1px solid #e4e7eb;margin-left:6px}.node{padding:8px 0;display:flex;justify-content:space-between;gap:8px;align-items:center}.node button{min-height:44px;padding:8px 12px}.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px}.mobile-only{display:none}
 @media(max-width:700px){.wrap{margin:12px auto;padding:0 12px 70px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.grid .card{padding:12px}.big{font-size:19px}.formrow{grid-template-columns:1fr}.nav button{padding:10px 13px}.card{padding:14px}.table-wrap table{min-width:620px}.mobile-only{display:block}}
 
@@ -186,6 +186,9 @@ body{color:var(--ink2)}
 .entryTable input.num::placeholder{color:#9AA3AF;font-weight:400}
 .entryTable .rowdel{background:transparent;color:#9AA3AF;width:32px;height:32px}
 .entryTable .rowdel:hover{background:#FDECEC;color:#D94B4B}
+.entryTable td.entryBalance{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:#303A49}
+.entryTable td.entryBalance.neg{color:#D94B4B}
+.entryTable td.entryBalance.muted{color:#9AA3AF;font-weight:400}
 .btn.addrow{height:40px!important;min-height:40px;padding:0 18px;border:1px solid #d6e3f5!important;border-radius:8px!important;box-shadow:none!important;font-weight:600}
 .entry-totals{display:flex;align-items:center;min-height:64px;height:64px;margin-top:12px;padding:0 18px;background:#F5F7FA;border:1px solid var(--rowline);border-radius:10px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.2px}
 #entryTotals{padding:0;background:transparent;border-radius:0;font-size:14px;font-weight:600}
@@ -357,7 +360,7 @@ body{color:var(--ink2)}
   .flow-num{font-size:20px!important}
   .formrow{gap:8px}
   .section-title h2,.card h2{font-size:20px!important}
-  .entryTable{min-width:560px}
+  .entryTable{min-width:680px}
   .card{padding:14px!important}
   #txnDate{width:100%!important;max-width:none}
   .entry-actions .btn{flex:1 1 auto}
@@ -448,6 +451,9 @@ body{color:var(--ink2)}
   .entryTable input.entryCredit{color:#4cbf8b!important}
   .entryTable .rowdel{color:#8b949e!important}
   .entryTable .rowdel:hover{background:#3a1717!important;color:#f07373!important}
+  .entryTable td.entryBalance{color:#e6edf3!important}
+  .entryTable td.entryBalance.neg{color:#f07373!important}
+  .entryTable td.entryBalance.muted{color:#8b949e!important}
   .btn.addrow{background:#16273d!important;color:#8db7ee!important;border-color:#2b4564!important}
   .btn.addrow:hover{background:#1b3049!important}
   .entry-totals{background:#121820!important;border-color:#2a3038!important;color:#e6edf3!important}
@@ -554,8 +560,8 @@ function setTheme(mode){
 </div>
 <div id="homeComposition" style="margin-top:16px"></div></section>
 <section id="page-entry" class="hidden"><div class="card"><h2>记一笔</h2>
-<div class="formrow single"><div><label>日期</label><input id="txnDate" type="date" onkeydown="dateKey(event)"></div></div>
-<div style="overflow-x:auto"><table class="entryTable"><thead><tr><th style="min-width:200px">科目</th><th style="min-width:140px">摘要</th><th class="num" style="width:110px">借方</th><th class="num" style="width:110px">贷方</th><th style="width:40px"></th></tr></thead><tbody id="entryRows"></tbody></table></div>
+<div class="formrow single"><div><label>日期</label><input id="txnDate" type="date" onkeydown="dateKey(event)" onchange="refreshEntryBalances()"></div></div>
+<div style="overflow-x:auto"><table class="entryTable"><thead><tr><th style="min-width:200px">科目</th><th class="num" style="width:110px">余额</th><th style="min-width:130px">摘要</th><th class="num" style="width:110px">借方</th><th class="num" style="width:110px">贷方</th><th style="width:40px"></th></tr></thead><tbody id="entryRows"></tbody></table></div>
 <div class="row" style="justify-content:space-between;margin-top:10px;gap:10px"><div class="row entry-top-actions"><button class="btn light addrow" onclick="addEntryRow()">+ 新增一行</button><button class="btn" onclick="saveJournal()">保存</button><button class="btn light" onclick="resetJournal()">清空</button></div><span class="muted" style="font-size:12.5px">借贷合计相等才能保存</span></div>
 <div id="entryTotals" class="entry-totals"></div>
 <div class="calc" id="entryCalc" style="max-width:520px;margin-top:10px" onmousedown="if(event.target.tagName==='BUTTON')event.preventDefault()"><button onclick="calcKey('C')">C</button><button onclick="calcKey('±')">+/-</button><button onclick="calcKey('/')">÷</button><button onclick="calcKey('*')">×</button><button onclick="calcKey('7')">7</button><button onclick="calcKey('8')">8</button><button onclick="calcKey('9')">9</button><button onclick="calcKey('-')">−</button><button onclick="calcKey('4')">4</button><button onclick="calcKey('5')">5</button><button onclick="calcKey('6')">6</button><button onclick="calcKey('+')">+</button><button onclick="calcKey('1')">1</button><button onclick="calcKey('2')">2</button><button onclick="calcKey('3')">3</button><button class="eq" onclick="calcKey('=')">=</button><button onclick="calcKey('.')">.</button><button onclick="calcKey('0')">0</button><button onclick="calcKey('⌫')">⌫</button></div>
@@ -601,8 +607,35 @@ async function register(){try{let x=await api('/api/register',{method:'POST',bod
 async function startApp(){
 csrf=csrf||decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith('ledger_csrf='))||'').split('=').slice(1).join('='));boot=await api('/api/bootstrap');$('authView').classList.add('hidden');$('appView').classList.remove('hidden');setUserTag(boot.user);let d=new Date(),localDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),m=localDate.slice(0,7);$('globalMonth').value=m;$('globalMonthButton').textContent=formatPeriod(m);$('homeMonth').value=m;$('accountMonth').value=m;$('txnDate').value=localDate;$('txnDate').min=m+'-01';$('txnDate').max=m+'-'+String(new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate()).padStart(2,'0');populateSelects();if($('entryRows')&&!$('entryRows').children.length)resetEntry();await loadHome();await loadAllAccounts();await loadClosings();await loadBackups();await refreshGlobalPeriod();loadMemos()}
 async function logout(){try{await api('/api/logout',{method:'POST'})}catch(e){}location.reload()}
-function page(p,b){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('.nav button[data-page]').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');if(p==='accounts')loadAccountRegister();if(p==='flow')loadFlow();if(p==='reports')loadFrame('reportsFrame','/reports?embed=1');if(p==='trial')loadFrame('trialFrame','/trial-balance?embed=1');if(p==='reports')loadReports();if(p==='settings'){loadSettings();loadLedgers();loadClosings();loadBackups()}if(p==='nodes'){loadSettings()}}
+function page(p,b){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('.nav button[data-page]').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');if(p==='accounts')loadAccountRegister();if(p==='flow')loadFlow();if(p==='reports')loadFrame('reportsFrame','/reports?embed=1');if(p==='trial')loadFrame('trialFrame','/trial-balance?embed=1');if(p==='reports')loadReports();if(p==='settings'){loadSettings();loadLedgers();loadClosings();loadBackups()}if(p==='nodes'){loadSettings()}if(p==='entry'){balanceCache={};refreshEntryBalances()}}
 function moneyPlain(f){f=Number(f||0);return (f<0?'-':'')+(Math.abs(f)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+var balanceCache={};
+async function updateRowBalance(tr){
+  if(!tr)return;
+  var sel=tr.querySelector('.entrySubject'),cell=tr.querySelector('.entryBalance');
+  if(!sel||!cell)return;
+  var val=sel.value,as_of=($('txnDate')&&$('txnDate').value)||todayStr();
+  if(!val){cell.textContent='—';cell.className='num entryBalance muted';cell.title='';delete cell.dataset.key;return}
+  var key=((boot&&boot.ledger_id)||'')+'|'+val+'|'+as_of;
+  cell.dataset.key=key;
+  if(balanceCache[key]){renderRowBalance(cell,balanceCache[key]);return}
+  cell.textContent='…';cell.className='num entryBalance muted';cell.title='查询中';
+  try{
+    var d=await api('/api/subject-balance?subject='+encodeURIComponent(val)+'&as_of='+encodeURIComponent(as_of));
+    balanceCache[key]=d;
+    if(cell.dataset.key===key)renderRowBalance(cell,d);
+  }catch(e){
+    if(cell.dataset.key===key){cell.textContent='—';cell.className='num entryBalance muted';cell.title=e.message||'查询失败'}
+  }
+}
+function renderRowBalance(cell,d){
+  cell.textContent=(d.balance_fen<0?'-':'')+'¥'+Math.abs(d.balance_fen/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  cell.title=(d.label||'余额')+' · '+d.detail;
+  cell.className='num entryBalance'+(d.balance_fen<0?' neg':'');
+}
+function refreshEntryBalances(){
+  document.querySelectorAll('#entryRows tr').forEach(function(tr){updateRowBalance(tr)});
+}
 function settingsTab(t,b){
   document.querySelectorAll('#page-nodes .tabs button').forEach(x=>x.classList.remove('active'));
   if(b)b.classList.add('active');
@@ -653,10 +686,12 @@ function refreshEntrySubjects(){
     sel.innerHTML=subjectOptionHtml(null,true);
     sel.value=(prev&&[...sel.options].some(o=>o.value===prev&&!o.disabled))?prev:'';
   });
+  refreshEntryBalances();
 }
 var calcTarget=null;
 function entryRowHtml(){
-  return `<tr><td><select class="entrySubject" onkeydown="entryKey(event,this,'subject')">${subjectOptionHtml(null,true)}</select></td>
+  return `<tr><td><select class="entrySubject" onkeydown="entryKey(event,this,'subject')" onchange="updateRowBalance(this.closest('tr'))">${subjectOptionHtml(null,true)}</select></td>
+    <td class="num entryBalance muted">—</td>
     <td><input class="entryMemo" list="memoList" placeholder="摘要" onkeydown="entryKey(event,this,'memo')"></td>
     <td class="num"><input class="entryDebit num" inputmode="decimal" placeholder="0.00" onfocus="calcTarget=this" oninput="recalcEntry()" onblur="roundAmt(this)" onkeydown="entryKey(event,this,'debit')"></td>
     <td class="num"><input class="entryCredit num" inputmode="decimal" placeholder="0.00" onfocus="calcTarget=this" oninput="recalcEntry()" onblur="roundAmt(this)" onkeydown="entryKey(event,this,'credit')"></td>
@@ -799,6 +834,7 @@ function addEntryRow(subject,memo,debit,credit){
   if(debit!==undefined)tr.querySelector('.entryDebit').value=debit;
   if(credit!==undefined)tr.querySelector('.entryCredit').value=credit;
   recalcEntry();
+  updateRowBalance(tr);
 }
 function removeEntryRow(btn){
   let tb=$('entryRows');let tr=btn.closest('tr');
@@ -923,6 +959,7 @@ async function saveJournal(){
     if(editingId){x=await api('/api/journal/'+editingId,{method:'PUT',body});editingId=null;editingRevision=null}
     else{x=await api('/api/journal',{method:'POST',body})}
     let okText='保存成功，凭证号 '+(x.no||x.id);
+    balanceCache={};
     resetEntry();
     if($('entryModal')&&$('entryModal').style.display==='flex')closeEntryModal();
     await loadHome();await refreshGlobalPeriod();
@@ -1495,7 +1532,7 @@ function openGlobalMonthPicker(){
 function applyMonthPicker(){
   let y=$('pmYear').value, m=String($('pmMonth').value).padStart(2,'0');
   closeMonthPicker(); setGlobalMonth(y+'-'+m);
-}function setGlobalMonth(m){if(!/^\d{4}-\d{2}$/.test(m))return;if($('globalMonth'))$('globalMonth').value=m;let _r=monthRange(m);if($('flowStart')){$('flowStart').value=_r[0];$('flowEnd').value=_r[1]}if($('accStart')){$('accStart').value=_r[0];$('accEnd').value=_r[1]}$('globalMonthButton').textContent=formatPeriod(m);$('homeMonth').value=m;$('accountMonth').value=m;$('homeMonthLabel').textContent=m;$('accountMonthLabel').textContent=m;let today=new Date().getDate(),last=new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate();$('txnDate').min=m+'-01';$('txnDate').max=m+'-'+String(last).padStart(2,'0');$('txnDate').value=m+'-'+String(Math.min(today,last)).padStart(2,'0');refreshGlobalPeriod();loadHome();if(!$('page-accounts').classList.contains('hidden'))loadAccountRegister();if(!$('page-flow').classList.contains('hidden'))loadFlow();if(!$('page-reports').classList.contains('hidden'))loadReports()}
+}function setGlobalMonth(m){if(!/^\d{4}-\d{2}$/.test(m))return;if($('globalMonth'))$('globalMonth').value=m;let _r=monthRange(m);if($('flowStart')){$('flowStart').value=_r[0];$('flowEnd').value=_r[1]}if($('accStart')){$('accStart').value=_r[0];$('accEnd').value=_r[1]}$('globalMonthButton').textContent=formatPeriod(m);$('homeMonth').value=m;$('accountMonth').value=m;$('homeMonthLabel').textContent=m;$('accountMonthLabel').textContent=m;let today=new Date().getDate(),last=new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate();$('txnDate').min=m+'-01';$('txnDate').max=m+'-'+String(last).padStart(2,'0');$('txnDate').value=m+'-'+String(Math.min(today,last)).padStart(2,'0');refreshEntryBalances();refreshGlobalPeriod();loadHome();if(!$('page-accounts').classList.contains('hidden'))loadAccountRegister();if(!$('page-flow').classList.contains('hidden'))loadFlow();if(!$('page-reports').classList.contains('hidden'))loadReports()}
 async function exportExcel(){location.href='/api/export/xlsx'}
 function exportSubjectChecklistHtml(){
   let all=[];

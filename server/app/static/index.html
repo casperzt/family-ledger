@@ -690,7 +690,7 @@ function pickSubjectValue(val){
   var memo=tr&&tr.querySelector('.entryMemo');
   if(memo)memo.focus();
 }
-function openSubjectPicker(sel){
+function openSubjectPicker(sel,prefer){
   closeSubjectPicker(false);
   var opts=[].slice.call(sel.options).filter(function(o){return o.value!==''});
   if(!opts.length)return;
@@ -728,7 +728,8 @@ function openSubjectPicker(sel){
     p.style.top=Math.max(6,r.top-4-mh)+'px';
     p.style.maxHeight=mh+'px';
   }
-  var start=selectable.filter(function(it){return it.dataset.value===sel.value})[0]||selectable[0];
+  var start=selectable.filter(function(it){return it.dataset.value===sel.value})[0]
+    ||(prefer==='last'?selectable[selectable.length-1]:selectable[0]);
   setSubjectPickerHi(p,start);
   p.focus({preventScroll:true});
   p.addEventListener('keydown',function(e){
@@ -755,6 +756,9 @@ function openSubjectPicker(sel){
   window.addEventListener('scroll',p._close,true);
 }
 function entryKey(e,el,field){
+  if(field==='subject'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){
+    e.preventDefault();openSubjectPicker(el,e.key==='ArrowUp'?'last':'first');return;
+  }
   if(e.key!=='Enter')return;
   if(field==='subject'&&!el.value){
     e.preventDefault();openSubjectPicker(el);return;

@@ -663,7 +663,13 @@ function entryKey(e,el,field){
     addEntryRow();
     let rows=$('entryRows').children;
     let last=rows[rows.length-1];
-    if(last){let t=last.querySelector('.entrySubject');if(t)t.focus();}
+    if(last){
+      let t=last.querySelector('.entrySubject');
+      if(t){
+        t.focus();
+        if(typeof t.showPicker==='function'){try{t.showPicker()}catch(e){}}
+      }
+    }
   }
 }
 function addEntryRow(subject,memo,debit,credit){

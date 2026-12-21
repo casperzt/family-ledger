@@ -530,11 +530,8 @@ def composition_fragment(year: Optional[str] = None, ctx=Depends(current)):
 
 @app.get('/trial-balance', response_class=HTMLResponse)
 def trial_balance(start: Optional[str]=None, end: Optional[str]=None, embed: int=0, ctx=Depends(current)):
-    import datetime as _dt
-    with db() as c:
-        first=c.execute("SELECT MIN(txn_date) d FROM vouchers WHERE ledger_id=? AND status='posted' AND kind<>'opening'",(ctx['ledger_id'],)).fetchone()['d']
-    start=start or (first or '2026-01-01')
-    end=end or _dt.date.today().isoformat()
+    start=start or date.today().replace(day=1).isoformat()
+    end=end or date.today().isoformat()
     return HTMLResponse(_build_tb(str(DB_PATH), ctx['ledger_id'], start, end, bool(embed)), headers={'Cache-Control':'no-store'})
 
 

@@ -653,6 +653,7 @@ function entryRowHtml(){
 }
 function entryKey(e,el,field){
   if(e.key!=='Enter')return;
+  if(field==='subject'&&!el.value)return;
   e.preventDefault();
   let tr=el.closest('tr');if(!tr)return;
   if(field==='subject'){let t=tr.querySelector('.entryMemo');if(t)t.focus();}

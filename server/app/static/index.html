@@ -653,7 +653,10 @@ function entryRowHtml(){
 }
 function entryKey(e,el,field){
   if(e.key!=='Enter')return;
-  if(field==='subject'&&!el.value)return;
+  if(field==='subject'&&!el.value){
+    if(typeof el.showPicker==='function'){e.preventDefault();try{el.showPicker()}catch(err){}}
+    return;
+  }
   e.preventDefault();
   let tr=el.closest('tr');if(!tr)return;
   if(field==='subject'){let t=tr.querySelector('.entryMemo');if(t)t.focus();}
@@ -665,10 +668,7 @@ function entryKey(e,el,field){
     let last=rows[rows.length-1];
     if(last){
       let t=last.querySelector('.entrySubject');
-      if(t){
-        t.focus();
-        if(typeof t.showPicker==='function'){try{t.showPicker()}catch(e){}}
-      }
+      if(t)t.focus();
     }
   }
 }

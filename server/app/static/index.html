@@ -193,6 +193,9 @@ body{color:var(--ink2)}
 .calc button{background:#fff;border:1px solid #E5E9EF;border-radius:10px;min-height:44px;font-size:15px;font-weight:600;color:#2a3345}
 .calc button:hover{background:#EAF1FB;border-color:#d6e0ef}
 .calc button.eq{background:linear-gradient(135deg,#244d8f,#3269B2)!important;color:#fff!important;border-color:transparent!important}
+.entry-top-actions{gap:10px;margin-top:0}
+.entry-top-actions .btn{height:40px!important;min-height:40px;padding:0 20px;border-radius:8px;box-shadow:none}
+.entry-top-actions .btn.light:not(.addrow){background:#fff!important;border:1px solid #d8dde6;color:#4B5563}
 .entry-actions{gap:12px;margin-top:16px}
 .entry-actions .btn{height:40px!important;min-height:40px;padding:0 24px;border-radius:8px;box-shadow:none}
 .entry-actions .btn.light{background:#fff!important;border:1px solid #d8dde6;color:#4B5563}
@@ -454,6 +457,7 @@ body{color:var(--ink2)}
   .calc button:hover{background:#1b2431!important;border-color:#3a4553!important}
   .calc button.eq{background:linear-gradient(135deg,#244d8f,#3269B2)!important;color:#fff!important}
   .entry-actions .btn.light{background:#222b36!important;border-color:#3a4553!important;color:#e6edf3!important}
+  .entry-top-actions .btn.light:not(.addrow){background:#222b36!important;border-color:#3a4553!important;color:#e6edf3!important}
   .nr{border-bottom-color:#2a3038!important}
   .nr:hover{background:#1b2431!important}
   .nr .name{color:#e6edf3!important}
@@ -552,12 +556,11 @@ function setTheme(mode){
 <section id="page-entry" class="hidden"><div class="card"><h2>记一笔</h2>
 <div class="formrow single"><div><label>日期</label><input id="txnDate" type="date" onkeydown="dateKey(event)"></div></div>
 <div style="overflow-x:auto"><table class="entryTable"><thead><tr><th style="min-width:200px">科目</th><th style="min-width:140px">摘要</th><th class="num" style="width:110px">借方</th><th class="num" style="width:110px">贷方</th><th style="width:40px"></th></tr></thead><tbody id="entryRows"></tbody></table></div>
-<div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn light addrow" onclick="addEntryRow()">+ 新增一行</button><span class="muted" style="font-size:12.5px">借贷合计相等才能保存</span></div>
+<div class="row" style="justify-content:space-between;margin-top:10px;gap:10px"><div class="row entry-top-actions"><button class="btn light addrow" onclick="addEntryRow()">+ 新增一行</button><button class="btn" onclick="saveJournal()">保存</button><button class="btn light" onclick="resetJournal()">清空</button></div><span class="muted" style="font-size:12.5px">借贷合计相等才能保存</span></div>
 <div id="entryTotals" class="entry-totals"></div>
 <div class="calc" id="entryCalc" style="max-width:520px;margin-top:10px" onmousedown="if(event.target.tagName==='BUTTON')event.preventDefault()"><button onclick="calcKey('C')">C</button><button onclick="calcKey('±')">+/-</button><button onclick="calcKey('/')">÷</button><button onclick="calcKey('*')">×</button><button onclick="calcKey('7')">7</button><button onclick="calcKey('8')">8</button><button onclick="calcKey('9')">9</button><button onclick="calcKey('-')">−</button><button onclick="calcKey('4')">4</button><button onclick="calcKey('5')">5</button><button onclick="calcKey('6')">6</button><button onclick="calcKey('+')">+</button><button onclick="calcKey('1')">1</button><button onclick="calcKey('2')">2</button><button onclick="calcKey('3')">3</button><button class="eq" onclick="calcKey('=')">=</button><button onclick="calcKey('.')">.</button><button onclick="calcKey('0')">0</button><button onclick="calcKey('⌫')">⌫</button></div>
 <datalist id="memoList"></datalist>
 <div id="entryMsg" class="notice hidden"></div>
-<div class="row entry-actions"><button class="btn" onclick="saveJournal()">保存</button><button class="btn light" onclick="resetJournal()">清空</button></div>
 </div></section>
 <section id="page-flow" class="hidden"><div class="card"><div class="section-title"><h2>流水账</h2><span id="flowMonthLabel" class="muted"></span></div><div class="toolbar"><div class="fld"><label>开始日期</label><input id="flowStart" type="date" onchange="loadFlow()"></div><div class="fld"><label>结束日期</label><input id="flowEnd" type="date" onchange="loadFlow()"></div><div class="fld"><button class="btn" onclick="loadFlow()">查询</button></div><div class="fld"><button class="btn light outline" id="flowOrderBtn" onclick="toggleFlowOrder()">日期 ↓</button></div></div><div class="muted" style="margin-bottom:8px">全账套，按日期排列，不分账户；双击一行修改凭证。</div><div id="flowList" style="overflow:auto"></div></div></section>
 <section id="page-accounts" class="hidden"><div class="card"><div class="section-title"><h2>账户流水</h2><span id="accountMonthLabel"></span><input id="accountMonth" type="hidden"></div><div class="toolbar"><div class="fld"><label>开始日期</label><input id="accStart" type="date" onchange="loadAccountRegister()"></div><div class="fld"><label>结束日期</label><input id="accEnd" type="date" onchange="loadAccountRegister()"></div><div class="fld" style="flex:1 1 200px"><label>选择科目</label><select id="registerAccount" onchange="loadAccountRegister()"></select></div><div class="fld"><button class="btn light outline" id="accOrderBtn" onclick="toggleAccOrder()">日期 ↓</button></div><div class="fld"><button class="btn export-btn" onclick="exportAccountLedger()">导出 Excel</button></div></div><div id="accountRegister"></div></div></section>

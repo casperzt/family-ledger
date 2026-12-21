@@ -264,17 +264,17 @@ def build_page(db_path: str, ledger_id: int, year: int | None = None, account: s
     assets_detail = [dict(r) for r in c.execute(
         """SELECT a.code, a.name, COALESCE(SUM(j.signed_fen),0) b
            FROM accounts a LEFT JOIN journal_lines j ON j.account_id=a.id
-           WHERE a.ledger_id=? AND a.kind='asset' AND a.code<>'10'
+           WHERE a.ledger_id=? AND (a.active=1 OR a.deleted_at IS NOT NULL) AND a.kind='asset' AND a.code<>'10'
            GROUP BY a.id HAVING b<>0 ORDER BY a.code""", (ledger_id,))]
     liabs_detail = [dict(r) for r in c.execute(
         """SELECT a.code, a.name, -COALESCE(SUM(j.signed_fen),0) b
            FROM accounts a LEFT JOIN journal_lines j ON j.account_id=a.id
-           WHERE a.ledger_id=? AND a.kind='liability' AND a.code<>'20'
+           WHERE a.ledger_id=? AND (a.active=1 OR a.deleted_at IS NOT NULL) AND a.kind='liability' AND a.code<>'20'
            GROUP BY a.id HAVING b<>0 ORDER BY a.code""", (ledger_id,))]
 
     # 账户树与每月余额
     accts = c.execute(
-        "SELECT id,code,name,kind,parent_id FROM accounts WHERE ledger_id=? AND kind IN ('asset','liability','equity') AND code NOT IN ('10','20','30') ORDER BY code",
+        "SELECT id,code,name,kind,parent_id FROM accounts WHERE ledger_id=? AND (active=1 OR deleted_at IS NOT NULL) AND kind IN ('asset','liability','equity') AND code NOT IN ('10','20','30') ORDER BY code",
         (ledger_id,),
     ).fetchall()
     acct_months = {}
@@ -345,7 +345,7 @@ def build_page(db_path: str, ledger_id: int, year: int | None = None, account: s
 
     # 分类树与每月金额
     cats = c.execute(
-        "SELECT id,code,name,kind,parent_id FROM categories WHERE ledger_id=? ORDER BY code",
+        "SELECT id,code,name,kind,parent_id FROM categories WHERE ledger_id=? AND (active=1 OR deleted_at IS NOT NULL) ORDER BY code",
         (ledger_id,),
     ).fetchall()
     cat_sums = {}
@@ -449,7 +449,7 @@ def build_page(db_path: str, ledger_id: int, year: int | None = None, account: s
 
     detail_html = ""
     if account:
-        row = c.execute("SELECT id,code,name FROM accounts WHERE ledger_id=? AND code=?", (ledger_id, account)).fetchone()
+        row = c.execute("SELECT id,code,name FROM accounts WHERE ledger_id=? AND (active=1 OR deleted_at IS NOT NULL) AND code=?", (ledger_id, account)).fetchone()
         if row:
             vals = acct_months.get(row["id"], {})
             sign = -1 if row["code"][:2] == "20" else 1
@@ -738,7 +738,7 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
         # 收入/费用科目不把系统结转凭证（月结/年结）算作发生额，余额表显示累计损益
         vf = " AND v.is_system=0" if table == "categories" else ""
         nodes = {}
-        for x in c.execute(f"SELECT id,code,name,parent_id FROM {table} WHERE ledger_id=? ORDER BY code", (ledger_id,)):
+        for x in c.execute(f"SELECT id,code,name,parent_id,deleted_at FROM {table} WHERE ledger_id=? AND (active=1 OR deleted_at IS NOT NULL) ORDER BY code", (ledger_id,)):
             op = c.execute(
                 f"""SELECT COALESCE(SUM(j.signed_fen),0) FROM journal_lines j JOIN vouchers v ON v.id=j.voucher_id
                     WHERE j.{col}=? AND v.status='posted' AND v.txn_date<?{vf}""",
@@ -751,7 +751,8 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
                 (x["id"], start, end),
             ).fetchone()
             nodes[x["id"]] = {"id": x["id"], "code": x["code"], "name": x["name"], "parent": x["parent_id"],
-                              "opening": op, "debit": a["d"], "credit": a["cr"], "own": op + a["s"]}
+                              "opening": op, "debit": a["d"], "credit": a["cr"], "own": op + a["s"],
+                              "deleted": x["deleted_at"] is not None}
 
         def kids(pid):
             return [n for n in nodes.values() if n["parent"] == pid]
@@ -773,7 +774,8 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
         for n in sorted(nodes.values(), key=lambda x: x["code"]):
             o, d, cr, b = roll(n)
             out.append({"code": n["code"], "name": n["name"], "depth": depth(n),
-                        "opening": o, "debit": d, "credit": cr, "bal": b})
+                        "opening": o, "debit": d, "credit": cr, "bal": b,
+                        "deleted": n["deleted"]})
         return out
 
     def amt(fen):
@@ -791,6 +793,8 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
         rows = ""
         groups = []
         for x in items:
+            if x.get("deleted") and not (x["opening"] or x["debit"] or x["credit"] or x["bal"]):
+                continue
             g = x["depth"] == 0
             if g:
                 groups.append(x)
@@ -886,7 +890,7 @@ def build_ledger(db_path: str, ledger_id: int, account_code: str, year: str) -> 
     import sqlite3 as _sql
     c = _sql.connect(db_path)
     c.row_factory = _sql.Row
-    acct = c.execute("SELECT id,code,name FROM accounts WHERE ledger_id=? AND code=?", (ledger_id, account_code)).fetchone()
+    acct = c.execute("SELECT id,code,name FROM accounts WHERE ledger_id=? AND (active=1 OR deleted_at IS NOT NULL) AND code=?", (ledger_id, account_code)).fetchone()
     if not acct:
         return '<!doctype html><meta charset="utf-8"><p>账户不存在</p>'
     rows = c.execute(
@@ -998,12 +1002,12 @@ def build_composition(db_path: str, ledger_id: int, year: str | None = None) -> 
     assets = [dict(r) for r in c.execute(
         """SELECT a.code, a.name, COALESCE(SUM(j.signed_fen),0) b
            FROM accounts a LEFT JOIN journal_lines j ON j.account_id=a.id
-           WHERE a.ledger_id=? AND a.kind='asset' AND a.code<>'10'
+           WHERE a.ledger_id=? AND (a.active=1 OR a.deleted_at IS NOT NULL) AND a.kind='asset' AND a.code<>'10'
            GROUP BY a.id HAVING b<>0 ORDER BY a.code""", (ledger_id,))]
     liabs = [dict(r) for r in c.execute(
         """SELECT a.code, a.name, -COALESCE(SUM(j.signed_fen),0) b
            FROM accounts a LEFT JOIN journal_lines j ON j.account_id=a.id
-           WHERE a.ledger_id=? AND a.kind='liability' AND a.code<>'20'
+           WHERE a.ledger_id=? AND (a.active=1 OR a.deleted_at IS NOT NULL) AND a.kind='liability' AND a.code<>'20'
            GROUP BY a.id HAVING b<>0 ORDER BY a.code""", (ledger_id,))]
     c.close()
     return ("<style>" + COMP_CSS + "</style><div class=\"donuts\">"

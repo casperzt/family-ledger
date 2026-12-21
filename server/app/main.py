@@ -716,7 +716,7 @@ def flow_api(start: Optional[str] = None, end: Optional[str] = None, month: Opti
         lid = ctx['ledger_id']
         if month:
             start = start or month + '-01'
-        start = start or datetime.date.today().strftime('%Y-%m') + '-01'
+        start = start or date.today().strftime('%Y-%m') + '-01'
         end = end or start[:7] + '-31'
         rows = c.execute("""SELECT id, COALESCE(v.vno, (SELECT COUNT(*) FROM vouchers v2 WHERE v2.ledger_id=v.ledger_id AND substr(v2.txn_date,1,7)=substr(v.txn_date,1,7) AND v2.vno IS NULL AND (v2.txn_date<v.txn_date OR (v2.txn_date=v.txn_date AND v2.id<=v.id)))) AS no,
             txn_date, kind, COALESCE(memo,'') memo, amount_fen, is_system
@@ -744,9 +744,9 @@ def category_ledger(category: str, start: Optional[str] = None, end: Optional[st
     with db() as c:
         ledger(c, ctx)
         lid = ctx['ledger_id']
-        cat = c.execute("SELECT id,code,name,kind FROM categories WHERE ledger_id=? AND code=?", (lid, category)).fetchone()
+        cat = c.execute("SELECT id,code,name,kind FROM categories WHERE ledger_id=? AND (active=1 OR deleted_at IS NOT NULL) AND code=?", (lid, category)).fetchone()
         if not cat: raise HTTPException(404, '分类不存在')
-        start = start or datetime.date.today().strftime('%Y-%m') + '-01'
+        start = start or date.today().strftime('%Y-%m') + '-01'
         end = end or start[:7] + '-31'
         sign = 1 if cat['kind'] == 'expense' else -1
         opening = c.execute("""SELECT COALESCE(SUM(j.debit_fen),0) - COALESCE(SUM(j.credit_fen),0)
@@ -788,11 +788,11 @@ def ledger_api(account: str, start: Optional[str] = None, end: Optional[str] = N
     with db() as c:
         ledger(c, ctx)
         lid = ctx['ledger_id']
-        a = c.execute("SELECT id,code,name,kind FROM accounts WHERE ledger_id=? AND code=?", (lid, account)).fetchone()
+        a = c.execute("SELECT id,code,name,kind FROM accounts WHERE ledger_id=? AND (active=1 OR deleted_at IS NOT NULL) AND code=?", (lid, account)).fetchone()
         if not a: raise HTTPException(404, '账户不存在')
         if year and not start:
             start, end = year + '-01-01', year + '-12-31'
-        start = start or datetime.date.today().strftime('%Y-%m') + '-01'
+        start = start or date.today().strftime('%Y-%m') + '-01'
         end = end or start[:7] + '-31'
         # 期初：start 之前该账户的借方 − 贷方
         opening = c.execute("""SELECT COALESCE(SUM(j.debit_fen),0) - COALESCE(SUM(j.credit_fen),0)
@@ -1110,7 +1110,7 @@ def api_balance_check(ctx=Depends(current)):
 @app.get('/api/reports/balance-sheet')
 def balance_sheet(as_of:Optional[str]=None,ctx=Depends(current)):
     with db() as c:
-        ledger(c,ctx);lid=ctx['ledger_id'];bal=account_balances(c,lid,as_of);rows=account_rows(c,lid,as_of is None)
+        ledger(c,ctx);lid=ctx['ledger_id'];bal=account_balances(c,lid,as_of);rows=account_rows(c,lid,True)
         def tree(kind):
             return [{'id':a['id'],'code':a['code'],'name':a['name'],'balance_fen':bal.get(a['id'],0),'parent_id':a['parent_id']} for a in rows if a['kind']==kind]
         check=balance_check(c,lid,as_of)
@@ -1131,7 +1131,7 @@ def net_worth_report(year:Optional[int]=None,ctx=Depends(current)):
 def net_worth_detail(month:str,ctx=Depends(current)):
     if len(month)!=7 or month[4]!='-':raise HTTPException(400,'月份格式应为 YYYY-MM')
     with db() as c:
-        ledger(c,ctx);lid=ctx['ledger_id'];end=month+'-31';bal=account_balances(c,lid,end);rows=account_rows(c,lid)
+        ledger(c,ctx);lid=ctx['ledger_id'];end=month+'-31';bal=account_balances(c,lid,end);rows=account_rows(c,lid,True)
         vouchers=[dict(x) for x in c.execute("SELECT * FROM vouchers WHERE ledger_id=? AND status='posted' AND substr(txn_date,1,7)=? ORDER BY txn_date,id",(lid,month))]
         for v in vouchers:v['kind']='opening' if v.get('kind')=='adjust_balance' else v.get('kind'); v.pop('status',None); v.pop('unposted_at',None); v['lines']=api_lines(c,lid,v['id'])
         return {'month':month,'check':balance_check(c,lid,end),'accounts':[{**a,'balance_fen':bal.get(a['id'],0)} for a in rows],'vouchers':vouchers}
@@ -1157,7 +1157,7 @@ def api_v1_trend(year:int,ctx=Depends(current)):
 def api_v1_expenses(month:str,ctx=Depends(current)):
     with db() as c:
         lid=ctx['ledger_id']; year=month[:4]
-        rows=c.execute("SELECT c.id,c.parent_id,c.code,c.name,COALESCE(SUM(CASE WHEN substr(v.txn_date,1,7)=? THEN v.amount_fen ELSE 0 END),0) month_fen,COALESCE(SUM(CASE WHEN substr(v.txn_date,1,4)=? THEN v.amount_fen ELSE 0 END),0) year_fen FROM categories c LEFT JOIN vouchers v ON v.category_id=c.id AND v.ledger_id=c.ledger_id AND v.kind='expense' AND v.status='posted' WHERE c.ledger_id=? AND c.kind='expense' GROUP BY c.id ORDER BY c.code",(month,year,lid)).fetchall()
+        rows=c.execute("SELECT c.id,c.parent_id,c.code,c.name,COALESCE(SUM(CASE WHEN substr(v.txn_date,1,7)=? THEN v.amount_fen ELSE 0 END),0) month_fen,COALESCE(SUM(CASE WHEN substr(v.txn_date,1,4)=? THEN v.amount_fen ELSE 0 END),0) year_fen FROM categories c LEFT JOIN vouchers v ON v.category_id=c.id AND v.ledger_id=c.ledger_id AND v.kind='expense' AND v.status='posted' WHERE c.ledger_id=? AND (c.active=1 OR c.deleted_at IS NOT NULL) AND c.kind='expense' GROUP BY c.id ORDER BY c.code",(month,year,lid)).fetchall()
         items=[dict(x) for x in rows]; byid={x['id']:x for x in items}
         for x in sorted(items,key=lambda z:len(z['code']),reverse=True):
             if x['parent_id'] in byid:
@@ -1168,7 +1168,7 @@ def api_v1_expenses(month:str,ctx=Depends(current)):
 @app.get('/api/reports/expense-ranking')
 def expense_ranking(month:str=date.today().strftime('%Y-%m'),ctx=Depends(current)):
     with db() as c:
-        ledger(c,ctx);lid=ctx['ledger_id'];return [dict(r) for r in c.execute('''SELECT c.id,c.code,c.name,COALESCE(SUM(v.amount_fen),0) amount_fen FROM categories c JOIN vouchers v ON v.category_id=c.id AND v.ledger_id=c.ledger_id AND v.status='posted' WHERE c.ledger_id=? AND c.kind='expense' AND substr(v.txn_date,1,7)=? AND v.kind='expense' GROUP BY c.id ORDER BY amount_fen DESC''',(lid,month))]
+        ledger(c,ctx);lid=ctx['ledger_id'];return [dict(r) for r in c.execute('''SELECT c.id,c.code,c.name,COALESCE(SUM(v.amount_fen),0) amount_fen FROM categories c JOIN vouchers v ON v.category_id=c.id AND v.ledger_id=c.ledger_id AND v.status='posted' WHERE c.ledger_id=? AND (c.active=1 OR c.deleted_at IS NOT NULL) AND c.kind='expense' AND substr(v.txn_date,1,7)=? AND v.kind='expense' GROUP BY c.id ORDER BY amount_fen DESC''',(lid,month))]
 
 @app.post('/api/closings')
 def close_month(d:CloseIn,ctx=Depends(current)):

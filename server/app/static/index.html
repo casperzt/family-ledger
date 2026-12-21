@@ -189,6 +189,7 @@ body{color:var(--ink2)}
 .entryTable td.entryBalance{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:#303A49}
 .entryTable td.entryBalance.neg{color:#D94B4B}
 .entryTable td.entryBalance.muted{color:#9AA3AF;font-weight:400}
+.entryTable td.entryBalance.preview:not(.neg){color:#3269B2;font-weight:700}
 .btn.addrow{height:40px!important;min-height:40px;padding:0 18px;border:1px solid #d6e3f5!important;border-radius:8px!important;box-shadow:none!important;font-weight:600}
 .entry-totals{display:flex;align-items:center;min-height:64px;height:64px;margin-top:12px;padding:0 18px;background:#F5F7FA;border:1px solid var(--rowline);border-radius:10px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.2px}
 #entryTotals{padding:0;background:transparent;border-radius:0;font-size:14px;font-weight:600}
@@ -454,6 +455,7 @@ body{color:var(--ink2)}
   .entryTable td.entryBalance{color:#e6edf3!important}
   .entryTable td.entryBalance.neg{color:#f07373!important}
   .entryTable td.entryBalance.muted{color:#8b949e!important}
+  .entryTable td.entryBalance.preview:not(.neg){color:#8db7ee!important}
   .btn.addrow{background:#16273d!important;color:#8db7ee!important;border-color:#2b4564!important}
   .btn.addrow:hover{background:#1b3049!important}
   .entry-totals{background:#121820!important;border-color:#2a3038!important;color:#e6edf3!important}
@@ -610,28 +612,60 @@ async function logout(){try{await api('/api/logout',{method:'POST'})}catch(e){}l
 function page(p,b){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('.nav button[data-page]').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');if(p==='accounts')loadAccountRegister();if(p==='flow')loadFlow();if(p==='reports')loadFrame('reportsFrame','/reports?embed=1');if(p==='trial')loadFrame('trialFrame','/trial-balance?embed=1');if(p==='reports')loadReports();if(p==='settings'){loadSettings();loadLedgers();loadClosings();loadBackups()}if(p==='nodes'){loadSettings()}if(p==='entry'){balanceCache={};refreshEntryBalances()}}
 function moneyPlain(f){f=Number(f||0);return (f<0?'-':'')+(Math.abs(f)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
 var balanceCache={};
+function subjectDir(val){
+  var parts=String(val||'').split(':'),id=Number(parts[1]);
+  if(parts[0]==='account'){
+    var a=(boot&&boot.accounts||[]).filter(function(x){return Number(x.id)===id})[0];
+    return a&&a.kind==='asset'?1:-1;
+  }
+  if(parts[0]==='category'){
+    var c=(boot&&boot.categories||[]).filter(function(x){return Number(x.id)===id})[0];
+    return c&&c.kind==='income'?-1:1;
+  }
+  return 1;
+}
+function previewAmountFen(el){
+  var v=el?(el.value||'').trim().replace(/,/g,''):'';
+  if(!v)return 0;
+  try{return yuanToFen(v)}catch(e){return 0}
+}
+function refreshBalancePreviews(){
+  document.querySelectorAll('#entryRows tr').forEach(function(tr){
+    var cell=tr.querySelector('.entryBalance');
+    if(cell&&cell._balanceData)renderRowBalance(cell,cell._balanceData);
+  });
+}
 async function updateRowBalance(tr){
   if(!tr)return;
   var sel=tr.querySelector('.entrySubject'),cell=tr.querySelector('.entryBalance');
   if(!sel||!cell)return;
   var val=sel.value,as_of=($('txnDate')&&$('txnDate').value)||todayStr();
-  if(!val){cell.textContent='—';cell.className='num entryBalance muted';cell.title='';delete cell.dataset.key;return}
+  if(!val){cell.textContent='—';cell.className='num entryBalance muted';cell.title='';delete cell.dataset.key;delete cell._balanceData;return}
   var key=((boot&&boot.ledger_id)||'')+'|'+val+'|'+as_of;
   cell.dataset.key=key;
-  if(balanceCache[key]){renderRowBalance(cell,balanceCache[key]);return}
+  if(balanceCache[key]){cell._balanceData=balanceCache[key];renderRowBalance(cell,balanceCache[key]);return}
+  delete cell._balanceData;
   cell.textContent='…';cell.className='num entryBalance muted';cell.title='查询中';
   try{
     var d=await api('/api/subject-balance?subject='+encodeURIComponent(val)+'&as_of='+encodeURIComponent(as_of));
     balanceCache[key]=d;
-    if(cell.dataset.key===key)renderRowBalance(cell,d);
+    if(cell.dataset.key===key){cell._balanceData=d;renderRowBalance(cell,d)}
   }catch(e){
-    if(cell.dataset.key===key){cell.textContent='—';cell.className='num entryBalance muted';cell.title=e.message||'查询失败'}
+    if(cell.dataset.key===key){cell.textContent='—';cell.className='num entryBalance muted';cell.title=e.message||'查询失败';delete cell._balanceData}
   }
 }
 function renderRowBalance(cell,d){
-  cell.textContent=(d.balance_fen<0?'-':'')+'¥'+Math.abs(d.balance_fen/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
-  cell.title=(d.label||'余额')+' · '+d.detail;
-  cell.className='num entryBalance'+(d.balance_fen<0?' neg':'');
+  var tr=cell.closest('tr'),sel=tr&&tr.querySelector('.entrySubject');
+  var debit=tr?previewAmountFen(tr.querySelector('.entryDebit')):0;
+  var credit=tr?previewAmountFen(tr.querySelector('.entryCredit')):0;
+  var delta=subjectDir(sel?sel.value:'')*(debit-credit);
+  var base=Number(d.balance_fen||0),amount=base+delta;
+  var fmt=function(f){return (f<0?'-':'')+'¥'+Math.abs(f/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})};
+  cell.textContent=fmt(amount);
+  var label=d.label||'余额';
+  cell.title=delta!==0?(label+' '+fmt(base)+'，本行调整 '+(delta>0?'+':'-')+'¥'+Math.abs(delta/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})+' → '+label+' '+fmt(amount)+' · '+d.detail):(label+' · '+d.detail);
+  cell.className='num entryBalance'+(amount<0?' neg':'')+(delta!==0?' preview':'');
+  cell._balanceData=d;
 }
 function refreshEntryBalances(){
   document.querySelectorAll('#entryRows tr').forEach(function(tr){updateRowBalance(tr)});
@@ -882,6 +916,7 @@ function recalcEntry(){
     el.textContent='借方合计 '+moneyPlain(td)+'　贷方合计 '+moneyPlain(tc)+'　差额 '+moneyPlain(diff);
     el.style.color=diff===0?'#26966A':'#D99A32';
   }
+  refreshBalancePreviews();
 }
 function todayStr(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function syncAmount(from){

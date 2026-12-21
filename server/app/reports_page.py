@@ -672,6 +672,7 @@ th{color:var(--muted);font-weight:600;text-align:left;background:#fafbfc}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 td.code{color:#8a9099;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 tr.grp td{font-weight:700;background:#fbfcfd}tr.sum td{font-weight:700;background:#fafbfc}
+tr.subj-row{cursor:pointer}tr.subj-row td{user-select:none;-webkit-user-select:none}
 td.neg{color:#d93025}.muted{color:var(--muted);font-size:12.5px}
 .blue{color:#2563eb}
 .tw2{display:inline-block;width:12px;color:#9aa3af}
@@ -771,12 +772,16 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
                 d += 1; p = nodes[p]["parent"]
             return d
 
+        kids_count = {}
+        for n in nodes.values():
+            if n["parent"]:
+                kids_count[n["parent"]] = kids_count.get(n["parent"], 0) + 1
         out = []
         for n in sorted(nodes.values(), key=lambda x: x["code"]):
             o, d, cr, b = roll(n)
-            out.append({"code": n["code"], "name": n["name"], "depth": depth(n),
+            out.append({"id": n["id"], "code": n["code"], "name": n["name"], "depth": depth(n),
                         "opening": o, "debit": d, "credit": cr, "bal": b,
-                        "deleted": n["deleted"]})
+                        "deleted": n["deleted"], "leaf": kids_count.get(n["id"], 0) == 0})
         return out
 
     def amt(fen):
@@ -790,7 +795,7 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
         v = (fen or 0) * norm_sign(code)
         return f'<td class="num{" neg" if v < 0 else ""}">{"-" if v < 0 else ""}{amt(v)}</td>'
 
-    def render(items):
+    def render(items, typ):
         rows = ""
         groups = []
         for x in items:
@@ -800,7 +805,14 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
             if g:
                 groups.append(x)
             pad = 8 + x["depth"] * 18
-            rows += (f'<tr{" class=grp" if g else ""}><td class=code>{escape(x["code"])}</td>'
+            if g:
+                attrs = ' class="grp"'
+            elif x.get("deleted") or not x.get("leaf"):
+                attrs = ''
+            else:
+                attrs = (f' class="subj-row" data-subject="{typ}:{x["id"]}"'
+                         f' data-code="{escape(x["code"])}" title="双击查看科目流水"')
+            rows += (f'<tr{attrs}><td class=code>{escape(x["code"])}</td>'
                      f'<td style="padding-left:{pad}px">{escape(x["name"])}</td>'
                      + signed_cell(x["code"], x["opening"])
                      + f'<td class=num>{amt(x["debit"])}</td><td class=num>{amt(x["credit"])}</td>'
@@ -873,16 +885,22 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
         f'<title>科目余额表</title><style>{TB_CSS}</style>{_dark_style()}</head><body' + (' class="embed"' if embed else '') + '><main>'
         + ('' if embed else _backbar()) +
         f'<h1>科目余额表</h1><div class="card">{form}'
-        f'<p class="muted">期间 {escape(start)} 至 {escape(end)}；资产取借方余额、负债与净资产取贷方余额（出现反方向显示为负数）</p>'
+        f'<p class="muted">期间 {escape(start)} 至 {escape(end)}；资产取借方余额、负债与净资产取贷方余额（出现反方向显示为负数）；双击科目行可查看该科目流水</p>'
         f'{_check_html}</div>'
-        f'<div class="card"><h3>账户科目</h3><table><thead><tr>{head}</tr></thead><tbody>{render(accounts)}</tbody></table></div>'
-        f'<div class="card"><h3>收入 / 费用科目</h3><table><thead><tr>{head}</tr></thead><tbody>{render(cats)}'
+        f'<div class="card"><h3>账户科目</h3><table><thead><tr>{head}</tr></thead><tbody>{render(accounts, "account")}</tbody></table></div>'
+        f'<div class="card"><h3>收入 / 费用科目</h3><table><thead><tr>{head}</tr></thead><tbody>{render(cats, "category")}'
         f'<tr class="sum"><td></td><td>合计（总收入 − 总费用）</td><td class="num{" neg" if _open_net < 0 else ""}">{"-" if _open_net < 0 else ""}{amt(_open_net)}</td>'
         f'<td class="num{"" if _sum_debit >= 0 else " neg"}">{"-" if _sum_debit < 0 else ""}{amt(_sum_debit)}</td>'
         f'<td class="num{"" if _sum_credit >= 0 else " neg"}">{"-" if _sum_credit < 0 else ""}{amt(_sum_credit)}</td>'
         f'<td class="num{" neg" if (_open_net + _sum_credit - _sum_debit) < 0 else ""}">{"-" if (_open_net + _sum_credit - _sum_debit) < 0 else ""}{amt(_open_net + _sum_credit - _sum_debit)}</td></tr>'
         f'</tbody></table></div>'
-        '</main></body></html>'
+        '<script>document.addEventListener("dblclick",function(e){'
+        'var tr=e.target&&e.target.closest?e.target.closest("tr[data-subject]"):null;if(!tr)return;'
+        'var subject=tr.getAttribute("data-subject");'
+        'var st=document.querySelector("input[name=start]").value,en=document.querySelector("input[name=end]").value;'
+        'if(window.parent&&window.parent!==window){window.parent.postMessage({type:"open-subject-ledger",subject:subject,start:st,end:en},window.location.origin);return;}'
+        'window.location.href="/?openSubject="+encodeURIComponent(subject)+"&accStart="+encodeURIComponent(st)+"&accEnd="+encodeURIComponent(en);'
+        '});</script></main></body></html>'
     )
 
 

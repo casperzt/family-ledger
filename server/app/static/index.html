@@ -607,9 +607,22 @@ function showRegister(){$('loginForm').classList.add('hidden');$('registerForm')
 async function login(){try{let x=await api('/api/login',{method:'POST',body:{username:$('loginUser').value,password:$('loginPass').value,client_name:'browser'}});csrf=x.csrf_token;await startApp()}catch(e){msg('authMsg',e.message,true)}}
 async function register(){try{let x=await api('/api/register',{method:'POST',body:{username:$('regUser').value,display_name:$('regName').value,ledger_name:$('regLedger').value,password:$('regPass').value}});csrf=x.csrf_token;await startApp()}catch(e){msg('authMsg',e.message,true)}}
 async function startApp(){
-csrf=csrf||decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith('ledger_csrf='))||'').split('=').slice(1).join('='));boot=await api('/api/bootstrap');$('authView').classList.add('hidden');$('appView').classList.remove('hidden');setUserTag(boot.user);let d=new Date(),localDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),m=localDate.slice(0,7);$('globalMonth').value=m;$('globalMonthButton').textContent=formatPeriod(m);$('homeMonth').value=m;$('accountMonth').value=m;$('txnDate').value=localDate;$('txnDate').min=m+'-01';$('txnDate').max=m+'-'+String(new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate()).padStart(2,'0');populateSelects();if($('entryRows')&&!$('entryRows').children.length)resetEntry();await loadHome();await loadAllAccounts();await loadClosings();await loadBackups();await refreshGlobalPeriod();loadMemos()}
+csrf=csrf||decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith('ledger_csrf='))||'').split('=').slice(1).join('='));boot=await api('/api/bootstrap');$('authView').classList.add('hidden');$('appView').classList.remove('hidden');setUserTag(boot.user);let d=new Date(),localDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),m=localDate.slice(0,7);$('globalMonth').value=m;$('globalMonthButton').textContent=formatPeriod(m);$('homeMonth').value=m;$('accountMonth').value=m;$('txnDate').value=localDate;$('txnDate').min=m+'-01';$('txnDate').max=m+'-'+String(new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate()).padStart(2,'0');populateSelects();if($('entryRows')&&!$('entryRows').children.length)resetEntry();await loadHome();await loadAllAccounts();await loadClosings();await loadBackups();await refreshGlobalPeriod();loadMemos();let _q=new URLSearchParams(location.search);if(_q.get('openSubject')){openSubjectLedger(_q.get('openSubject'),_q.get('accStart'),_q.get('accEnd'));try{history.replaceState(null,'',location.pathname)}catch(e){}}}
 async function logout(){try{await api('/api/logout',{method:'POST'})}catch(e){}location.reload()}
 function page(p,b){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('.nav button[data-page]').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');if(p==='accounts')loadAccountRegister();if(p==='flow')loadFlow();if(p==='reports')loadFrame('reportsFrame','/reports?embed=1');if(p==='trial')loadFrame('trialFrame','/trial-balance?embed=1');if(p==='reports')loadReports();if(p==='settings'){loadSettings();loadLedgers();loadClosings();loadBackups()}if(p==='nodes'){loadSettings()}if(p==='entry'){balanceCache={};refreshEntryBalances()}}
+function openSubjectLedger(subject,start,end){
+  let sel=$('registerAccount');if(!sel)return;
+  if(![...sel.options].some(o=>o.value===subject&&!o.disabled)){alert('该科目已删除或不可用');return}
+  sel.value=subject;
+  if(start)$('accStart').value=start;
+  if(end)$('accEnd').value=end;
+  page('accounts',document.querySelector('.nav button[data-page="accounts"]'));
+  try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){window.scrollTo(0,0)}
+}
+window.addEventListener('message',function(ev){
+  if(ev.origin!==location.origin||!ev.data||ev.data.type!=='open-subject-ledger')return;
+  openSubjectLedger(ev.data.subject,ev.data.start,ev.data.end);
+});
 function moneyPlain(f){f=Number(f||0);return (f<0?'-':'')+(Math.abs(f)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
 var balanceCache={};
 function subjectDir(val){

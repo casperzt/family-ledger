@@ -554,7 +554,7 @@ function setTheme(mode){
 <div style="overflow-x:auto"><table class="entryTable"><thead><tr><th style="min-width:200px">科目</th><th style="min-width:140px">摘要</th><th class="num" style="width:110px">借方</th><th class="num" style="width:110px">贷方</th><th style="width:40px"></th></tr></thead><tbody id="entryRows"></tbody></table></div>
 <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn light addrow" onclick="addEntryRow()">+ 新增一行</button><span class="muted" style="font-size:12.5px">借贷合计相等才能保存</span></div>
 <div id="entryTotals" class="entry-totals"></div>
-<div class="calc" id="entryCalc" style="max-width:520px;margin-top:10px"><button onclick="calcKey('C')">C</button><button onclick="calcKey('±')">+/-</button><button onclick="calcKey('/')">÷</button><button onclick="calcKey('*')">×</button><button onclick="calcKey('7')">7</button><button onclick="calcKey('8')">8</button><button onclick="calcKey('9')">9</button><button onclick="calcKey('-')">−</button><button onclick="calcKey('4')">4</button><button onclick="calcKey('5')">5</button><button onclick="calcKey('6')">6</button><button onclick="calcKey('+')">+</button><button onclick="calcKey('1')">1</button><button onclick="calcKey('2')">2</button><button onclick="calcKey('3')">3</button><button class="eq" onclick="calcKey('=')">=</button><button onclick="calcKey('.')">.</button><button onclick="calcKey('0')">0</button><button onclick="calcKey('⌫')">⌫</button></div>
+<div class="calc" id="entryCalc" style="max-width:520px;margin-top:10px" onmousedown="if(event.target.tagName==='BUTTON')event.preventDefault()"><button onclick="calcKey('C')">C</button><button onclick="calcKey('±')">+/-</button><button onclick="calcKey('/')">÷</button><button onclick="calcKey('*')">×</button><button onclick="calcKey('7')">7</button><button onclick="calcKey('8')">8</button><button onclick="calcKey('9')">9</button><button onclick="calcKey('-')">−</button><button onclick="calcKey('4')">4</button><button onclick="calcKey('5')">5</button><button onclick="calcKey('6')">6</button><button onclick="calcKey('+')">+</button><button onclick="calcKey('1')">1</button><button onclick="calcKey('2')">2</button><button onclick="calcKey('3')">3</button><button class="eq" onclick="calcKey('=')">=</button><button onclick="calcKey('.')">.</button><button onclick="calcKey('0')">0</button><button onclick="calcKey('⌫')">⌫</button></div>
 <datalist id="memoList"></datalist>
 <div id="entryMsg" class="notice hidden"></div>
 <div class="row entry-actions"><button class="btn" onclick="saveJournal()">保存</button><button class="btn light" onclick="resetJournal()">清空</button></div>
@@ -810,6 +810,9 @@ function roundAmt(el){
 function recalcEntry(){
   document.querySelectorAll('#entryRows .entryDebit,#entryRows .entryCredit').forEach(el=>{
     let v=el.value;
+    // 中文输入法全角数字/标点转半角，避免 0。27 之类被吃掉小数点
+    v=v.replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0))
+       .replace(/[。．＋－＊／（）]/g,ch=>({'。':'.','．':'.','＋':'+','－':'-','＊':'*','／':'/','（':'(','）':')'}[ch]));
     // 只允许数字、小数点、负号和计算符号，其他字符直接剔除
     let cleaned=v.replace(/[^0-9.+\-*/()]/g,'');
     if(cleaned!==v)v=cleaned;

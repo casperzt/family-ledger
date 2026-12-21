@@ -648,7 +648,7 @@ def home_data(month:str=date.today().strftime('%Y-%m'),ctx=Depends(current)):
         assets=sum(balances[a['id']] for a in account_rows(c,lid) if a['code']=='10')
         liabilities=sum(balances[a['id']] for a in account_rows(c,lid) if a['code']=='20')
         income,expense=p_and_l(c,lid,month=month)
-        recent=[dict(x) for x in c.execute('SELECT id,txn_date,kind,amount_fen,memo FROM vouchers WHERE ledger_id=? AND status=\'posted\' AND is_system=0 AND substr(txn_date,1,7)=? ORDER BY txn_date DESC,id DESC LIMIT 5',(lid,month))]
+        recent=[dict(x) for x in c.execute("SELECT id,txn_date,kind,amount_fen,COALESCE(NULLIF(TRIM(v.memo),''),(SELECT GROUP_CONCAT(m, ' / ') FROM (SELECT DISTINCT TRIM(j.memo) m FROM journal_lines j WHERE j.voucher_id=v.id AND TRIM(COALESCE(j.memo,''))<>'')),'') memo FROM vouchers v WHERE ledger_id=? AND status='posted' AND is_system=0 AND substr(txn_date,1,7)=? ORDER BY txn_date DESC,id DESC LIMIT 5",(lid,month))]
         for v in recent:v['kind']='opening' if v['kind']=='adjust_balance' else v['kind']
         accounts=[]
         for a in account_rows(c,lid,True):
@@ -716,7 +716,7 @@ def flow_api(start: Optional[str] = None, end: Optional[str] = None, month: Opti
         start = start or date.today().strftime('%Y-%m') + '-01'
         end = end or start[:7] + '-31'
         rows = c.execute("""SELECT id, COALESCE(v.vno, (SELECT COUNT(*) FROM vouchers v2 WHERE v2.ledger_id=v.ledger_id AND substr(v2.txn_date,1,7)=substr(v.txn_date,1,7) AND v2.vno IS NULL AND (v2.txn_date<v.txn_date OR (v2.txn_date=v.txn_date AND v2.id<=v.id)))) AS no,
-            txn_date, kind, COALESCE(memo,'') memo, amount_fen, is_system
+            txn_date, kind, COALESCE((SELECT GROUP_CONCAT(m, ' / ') FROM (SELECT DISTINCT TRIM(j2.memo) m FROM journal_lines j2 WHERE j2.voucher_id=v.id AND TRIM(COALESCE(j2.memo,''))<>'')), NULLIF(TRIM(v.memo),''), '') memo, amount_fen, is_system
             FROM vouchers v WHERE ledger_id=? AND status='posted' AND txn_date BETWEEN ? AND ?
             AND kind NOT IN ('monthly_close','yearly_close')
             ORDER BY v.txn_date {d}, v.id {d}""".replace('{d}', 'ASC' if (order or '').lower()=='asc' else 'DESC'), (lid, start, end)).fetchall()
@@ -755,7 +755,7 @@ def category_ledger(category: str, start: Optional[str] = None, end: Optional[st
         for _r in c.execute('SELECT id, txn_date, vno FROM vouchers WHERE ledger_id=? ORDER BY txn_date, id', (lid,)):
             if _r['vno'] is not None: no_map[_r['id']] = _r['vno']; continue
             _m = _r['txn_date'][:7]; _cnt[_m] = _cnt.get(_m, 0) + 1; no_map[_r['id']] = _cnt[_m]
-        rows = c.execute("""SELECT v.id vid, v.txn_date, COALESCE(v.memo,'') memo, j.debit_fen d, j.credit_fen cr
+        rows = c.execute("""SELECT v.id vid, v.txn_date, COALESCE(NULLIF(TRIM(j.memo),''), (SELECT GROUP_CONCAT(m, ' / ') FROM (SELECT DISTINCT TRIM(j2.memo) m FROM journal_lines j2 WHERE j2.voucher_id=v.id AND TRIM(COALESCE(j2.memo,''))<>'')), NULLIF(TRIM(v.memo),''), '') memo, j.debit_fen d, j.credit_fen cr
             FROM journal_lines j JOIN vouchers v ON v.id=j.voucher_id
             WHERE j.category_id=? AND v.ledger_id=? AND v.status='posted' AND v.txn_date BETWEEN ? AND ?
             ORDER BY v.txn_date, v.id, j.line_order""", (cat['id'], lid, start, end)).fetchall()
@@ -801,7 +801,7 @@ def ledger_api(account: str, start: Optional[str] = None, end: Optional[str] = N
         for _r in c.execute('SELECT id, txn_date, vno FROM vouchers WHERE ledger_id=? ORDER BY txn_date, id', (lid,)):
             if _r['vno'] is not None: no_map[_r['id']] = _r['vno']; continue
             _m = _r['txn_date'][:7]; _cnt[_m] = _cnt.get(_m, 0) + 1; no_map[_r['id']] = _cnt[_m]
-        rows = c.execute("""SELECT v.id vid, v.txn_date, COALESCE(v.memo,'') memo, j.debit_fen d, j.credit_fen cr
+        rows = c.execute("""SELECT v.id vid, v.txn_date, COALESCE(NULLIF(TRIM(j.memo),''), (SELECT GROUP_CONCAT(m, ' / ') FROM (SELECT DISTINCT TRIM(j2.memo) m FROM journal_lines j2 WHERE j2.voucher_id=v.id AND TRIM(COALESCE(j2.memo,''))<>'')), NULLIF(TRIM(v.memo),''), '') memo, j.debit_fen d, j.credit_fen cr
             FROM journal_lines j JOIN vouchers v ON v.id=j.voucher_id
             WHERE j.account_id=? AND v.ledger_id=? AND v.status='posted' AND v.txn_date BETWEEN ? AND ?
             ORDER BY v.txn_date, v.id, j.line_order""", (a['id'], lid, start, end)).fetchall()
@@ -881,6 +881,15 @@ def clear_renumber(ctx=Depends(current)):
         if trig: c.execute(trig[0])
         return {'ok': True}
 
+def journal_memo(d):
+    m=(d.memo or '').strip()
+    if m:return m
+    seen=[]
+    for x in d.lines:
+        t=(x.memo or '').strip()
+        if t and t not in seen:seen.append(t)
+    return ' / '.join(seen)
+
 def journal_amount(lines):
     pos_d = sum(x.debit_fen for x in lines if x.debit_fen > 0)
     pos_c = sum(x.credit_fen for x in lines if x.credit_fen > 0)
@@ -934,7 +943,7 @@ def create_journal(d: JournalIn, ctx=Depends(current)):
         d.lines = [ln for ln in d.lines if ln.debit_fen or ln.credit_fen]
         ensure_year_open(c, lid, d.txn_date.isoformat())
         ensure_month_open(c, lid, d.txn_date.isoformat())
-        vid = new_voucher(c, lid, 'journal', d.txn_date.isoformat(), 0, d.memo)
+        vid = new_voucher(c, lid, 'journal', d.txn_date.isoformat(), 0, journal_memo(d))
         _fill_journal(c, lid, vid, d)
         c.execute('UPDATE vouchers SET amount_fen=? WHERE id=?', (journal_amount(d.lines), vid))
         post_lines(c, lid, vid)
@@ -960,7 +969,7 @@ def edit_journal(vid: int, d: JournalIn, ctx=Depends(current)):
         c.execute("UPDATE vouchers SET status='draft' WHERE id=?", (vid,))
         c.execute('DELETE FROM journal_lines WHERE ledger_id=? AND voucher_id=?', (lid, vid))
         c.execute("UPDATE vouchers SET kind='journal', txn_date=?, memo=?, amount_fen=0, status='draft', updated_at=?, revision=?, created_at=?, vno=? WHERE id=?",
-                  (d.txn_date.isoformat(), d.memo, now(), v['revision'] + 1, v['created_at'], vno, vid))
+                  (d.txn_date.isoformat(), journal_memo(d), now(), v['revision'] + 1, v['created_at'], vno, vid))
         _fill_journal(c, lid, vid, d)
         c.execute('UPDATE vouchers SET amount_fen=? WHERE id=?', (journal_amount(d.lines), vid))
         post_lines(c, lid, vid)
@@ -1460,7 +1469,7 @@ def _ledger_sheet_rows(c, lid, subject, start, end):
         label = {'asset':'资产','liability':'负债','equity':'净资产'}.get(node['kind'] if node else '', '资产')
     if not node: raise HTTPException(404, '科目不存在')
     opening = c.execute(f"SELECT COALESCE(SUM(j.signed_fen),0) FROM journal_lines j JOIN vouchers v ON v.id=j.voucher_id WHERE j.{col}=? AND v.ledger_id=? AND v.status='posted' AND v.txn_date<?", (sid, lid, s2)).fetchone()[0]
-    raw = c.execute(f"SELECT v.id vid, v.txn_date, COALESCE(v.memo,'') memo, j.debit_fen d, j.credit_fen cr FROM journal_lines j JOIN vouchers v ON v.id=j.voucher_id WHERE j.{col}=? AND v.ledger_id=? AND v.status='posted' AND v.txn_date BETWEEN ? AND ? ORDER BY v.txn_date, v.id, j.line_order", (sid, lid, s2, e2)).fetchall()
+    raw = c.execute(f"SELECT v.id vid, v.txn_date, COALESCE(NULLIF(TRIM(j.memo),''), (SELECT GROUP_CONCAT(m, ' / ') FROM (SELECT DISTINCT TRIM(j2.memo) m FROM journal_lines j2 WHERE j2.voucher_id=v.id AND TRIM(COALESCE(j2.memo,''))<>'')), NULLIF(TRIM(v.memo),''), '') memo, j.debit_fen d, j.credit_fen cr FROM journal_lines j JOIN vouchers v ON v.id=j.voucher_id WHERE j.{col}=? AND v.ledger_id=? AND v.status='posted' AND v.txn_date BETWEEN ? AND ? ORDER BY v.txn_date, v.id, j.line_order", (sid, lid, s2, e2)).fetchall()
     no_map = {}; cnt = {}
     for r in c.execute('SELECT id, txn_date, vno FROM vouchers WHERE ledger_id=? ORDER BY txn_date, id', (lid,)):
         if r['vno'] is not None: no_map[r['id']] = r['vno']; continue
@@ -1707,15 +1716,15 @@ def search_transactions(q:str,offset:int=0,limit:int=100,ctx=Depends(current)):
     if not term:return {'total':0,'items':[]}
     offset=max(0,offset); limit=max(1,min(limit,200))
     with db() as c:
-        ledger(c,ctx);lid=ctx['ledger_id'];like='%'+term+'%';params=[lid,like,like,like]
+        ledger(c,ctx);lid=ctx['ledger_id'];like='%'+term+'%';params=[lid,like,like,like,like]
         amount=None
         try:amount=int((Decimal(term)*100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
         except Exception:pass
-        where="WHERE ledger_id=? AND is_system=0 AND status='posted' AND (COALESCE(memo,'') LIKE ? OR CAST(amount_fen AS TEXT) LIKE ? OR CAST(ABS(amount_fen) AS TEXT) LIKE ?"
+        where="WHERE ledger_id=? AND is_system=0 AND status='posted' AND (COALESCE(memo,'') LIKE ? OR EXISTS(SELECT 1 FROM journal_lines j WHERE j.voucher_id=vouchers.id AND COALESCE(j.memo,'') LIKE ?) OR CAST(amount_fen AS TEXT) LIKE ? OR CAST(ABS(amount_fen) AS TEXT) LIKE ?"
         if amount is not None:where+=' OR amount_fen=?';params.append(amount)
         where+=' )'
         total=c.execute('SELECT COUNT(*) FROM vouchers '+where,params).fetchone()[0]
-        rows=[dict(x) for x in c.execute('SELECT id,txn_date,kind,amount_fen,memo,account_id,category_id,to_account_id FROM vouchers '+where+' ORDER BY txn_date DESC,id DESC LIMIT ? OFFSET ?',params+[limit,offset])]
+        rows=[dict(x) for x in c.execute("SELECT id,txn_date,kind,amount_fen,COALESCE(NULLIF(TRIM(memo),''),(SELECT GROUP_CONCAT(m, ' / ') FROM (SELECT DISTINCT TRIM(j.memo) m FROM journal_lines j WHERE j.voucher_id=vouchers.id AND TRIM(COALESCE(j.memo,''))<>'')),'') memo,account_id,category_id,to_account_id FROM vouchers "+where+' ORDER BY txn_date DESC,id DESC LIMIT ? OFFSET ?',params+[limit,offset])]
         for v in rows:v['kind']='opening' if v['kind']=='adjust_balance' else v['kind']
         return {'total':total,'items':rows}
 

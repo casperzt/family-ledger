@@ -913,7 +913,7 @@ def build_ledger(db_path: str, ledger_id: int, account_code: str, year: str) -> 
     if not acct:
         return '<!doctype html><meta charset="utf-8"><p>账户不存在</p>'
     rows = c.execute(
-        """SELECT v.txn_date, COALESCE(v.memo,'') memo, j.debit_fen d, j.credit_fen cr, v.id vid
+        """SELECT v.txn_date, COALESCE(NULLIF(TRIM(j.memo),''), (SELECT GROUP_CONCAT(m, ' / ') FROM (SELECT DISTINCT TRIM(j2.memo) m FROM journal_lines j2 WHERE j2.voucher_id=v.id AND TRIM(COALESCE(j2.memo,''))<>'')), NULLIF(TRIM(v.memo),''), '') memo, j.debit_fen d, j.credit_fen cr, v.id vid
            FROM journal_lines j JOIN vouchers v ON v.id=j.voucher_id
            WHERE j.account_id=? AND v.status='posted' AND substr(v.txn_date,1,4)=?
            ORDER BY v.txn_date, v.id, j.line_order""",

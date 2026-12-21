@@ -875,9 +875,10 @@ class JournalIn(BaseModel):
 
 def _fill_journal(c, lid, vid, d):
     if d.period_month != d.txn_date.strftime('%Y-%m'): raise HTTPException(400, '凭证日期必须属于顶部账期')
-    if len(d.lines) < 2: raise HTTPException(400, '至少需要两条分录')
+    lines = [ln for ln in d.lines if ln.debit_fen or ln.credit_fen]
+    if len(lines) < 2: raise HTTPException(400, '至少需要两条有金额的分录')
     td = tc = 0
-    for ln in d.lines:
+    for ln in lines:
         if ln.debit_fen == 0 and ln.credit_fen == 0: raise HTTPException(400, '每行至少填一个金额')
         parts = (ln.subject or '').split(':')
         if len(parts) != 2 or not parts[1].isdigit(): raise HTTPException(400, '科目格式不正确')
@@ -903,6 +904,7 @@ def _fill_journal(c, lid, vid, d):
 def create_journal(d: JournalIn, ctx=Depends(current)):
     with db() as c:
         ledger(c, ctx); lid = ctx['ledger_id']
+        d.lines = [ln for ln in d.lines if ln.debit_fen or ln.credit_fen]
         ensure_year_open(c, lid, d.txn_date.isoformat())
         ensure_month_open(c, lid, d.txn_date.isoformat())
         vid = new_voucher(c, lid, 'journal', d.txn_date.isoformat(), 0, d.memo)
@@ -920,6 +922,7 @@ def create_journal(d: JournalIn, ctx=Depends(current)):
 def edit_journal(vid: int, d: JournalIn, ctx=Depends(current)):
     with db() as c:
         ledger(c, ctx); lid = ctx['ledger_id']
+        d.lines = [ln for ln in d.lines if ln.debit_fen or ln.credit_fen]
         v = c.execute('SELECT * FROM vouchers WHERE ledger_id=? AND id=?', (lid, vid)).fetchone()
         if not v or v['is_system']: raise HTTPException(404, '凭证不存在或不可修改')
         if v['status'] != 'posted': raise HTTPException(409, '凭证状态异常')

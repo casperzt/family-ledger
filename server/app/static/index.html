@@ -645,11 +645,25 @@ function refreshEntrySubjects(){
 }
 var calcTarget=null;
 function entryRowHtml(){
-  return `<tr><td><select class="entrySubject">${subjectOptionHtml(null,true)}</select></td>
-    <td><input class="entryMemo" list="memoList" placeholder="摘要"></td>
-    <td class="num"><input class="entryDebit num" inputmode="decimal" placeholder="0.00" onfocus="calcTarget=this" oninput="recalcEntry()" onblur="roundAmt(this)"></td>
-    <td class="num"><input class="entryCredit num" inputmode="decimal" placeholder="0.00" onfocus="calcTarget=this" oninput="recalcEntry()" onblur="roundAmt(this)"></td>
+  return `<tr><td><select class="entrySubject" onkeydown="entryKey(event,this,'subject')">${subjectOptionHtml(null,true)}</select></td>
+    <td><input class="entryMemo" list="memoList" placeholder="摘要" onkeydown="entryKey(event,this,'memo')"></td>
+    <td class="num"><input class="entryDebit num" inputmode="decimal" placeholder="0.00" onfocus="calcTarget=this" oninput="recalcEntry()" onblur="roundAmt(this)" onkeydown="entryKey(event,this,'debit')"></td>
+    <td class="num"><input class="entryCredit num" inputmode="decimal" placeholder="0.00" onfocus="calcTarget=this" oninput="recalcEntry()" onblur="roundAmt(this)" onkeydown="entryKey(event,this,'credit')"></td>
     <td><button class="rowdel" onclick="removeEntryRow(this)" title="删除本行">×</button></td></tr>`;
+}
+function entryKey(e,el,field){
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  let tr=el.closest('tr');if(!tr)return;
+  if(field==='subject'){let t=tr.querySelector('.entryMemo');if(t)t.focus();}
+  else if(field==='memo'){let t=tr.querySelector('.entryDebit');if(t)t.focus();}
+  else if(field==='debit'){let t=tr.querySelector('.entryCredit');if(t)t.focus();}
+  else if(field==='credit'){
+    addEntryRow();
+    let rows=$('entryRows').children;
+    let last=rows[rows.length-1];
+    if(last){let t=last.querySelector('.entrySubject');if(t)t.focus();}
+  }
 }
 function addEntryRow(subject,memo,debit,credit){
   let tb=$('entryRows');

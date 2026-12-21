@@ -735,13 +735,14 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
 
     def build(table):
         col = "account_id" if table == "accounts" else "category_id"
-        # 收入/费用科目不把系统结转凭证（月结/年结）算作发生额，余额表显示累计损益
+        # 收入/费用科目：期初要包含已结账月份的月结/年结结转凭证（结转后余额归零）；
+        # 本期发生额仍排除系统结转凭证，只显示业务发生额。
         vf = " AND v.is_system=0" if table == "categories" else ""
         nodes = {}
         for x in c.execute(f"SELECT id,code,name,parent_id,deleted_at FROM {table} WHERE ledger_id=? AND (active=1 OR deleted_at IS NOT NULL) ORDER BY code", (ledger_id,)):
             op = c.execute(
                 f"""SELECT COALESCE(SUM(j.signed_fen),0) FROM journal_lines j JOIN vouchers v ON v.id=j.voucher_id
-                    WHERE j.{col}=? AND v.status='posted' AND v.txn_date<?{vf}""",
+                    WHERE j.{col}=? AND v.status='posted' AND v.txn_date<?""",
                 (x["id"], start),
             ).fetchone()[0]
             a = c.execute(

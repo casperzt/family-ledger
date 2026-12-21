@@ -674,7 +674,9 @@ function setSubjectPickerHi(p,it){
   var prev=p.querySelector('.subject-picker-item.hi');
   if(prev)prev.classList.remove('hi');
   it.classList.add('hi');
-  if(it.scrollIntoView)it.scrollIntoView({block:'nearest'});
+  var ir=it.getBoundingClientRect(),pr=p.getBoundingClientRect();
+  if(ir.top<pr.top+4)p.scrollTop-=pr.top+4-ir.top;
+  else if(ir.bottom>pr.bottom-4)p.scrollTop+=ir.bottom-(pr.bottom-4);
 }
 function pickSubjectValue(val){
   var p=subjectPicker;if(!p)return;
@@ -747,7 +749,7 @@ function openSubjectPicker(sel){
     }
   });
   p._outside=function(ev){if(subjectPicker===p&&!p.contains(ev.target))closeSubjectPicker(false);};
-  p._close=function(){if(subjectPicker===p)closeSubjectPicker(false);};
+  p._close=function(ev){if(ev&&ev.type==='scroll'&&ev.target===p)return;if(subjectPicker===p)closeSubjectPicker(false);};
   document.addEventListener('pointerdown',p._outside,true);
   window.addEventListener('resize',p._close,true);
   window.addEventListener('scroll',p._close,true);

@@ -550,7 +550,7 @@ function setTheme(mode){
 </div>
 <div id="homeComposition" style="margin-top:16px"></div></section>
 <section id="page-entry" class="hidden"><div class="card"><h2>记一笔</h2>
-<div class="formrow single"><div><label>日期</label><input id="txnDate" type="date"></div></div>
+<div class="formrow single"><div><label>日期</label><input id="txnDate" type="date" onkeydown="dateKey(event)"></div></div>
 <div style="overflow-x:auto"><table class="entryTable"><thead><tr><th style="min-width:200px">科目</th><th style="min-width:140px">摘要</th><th class="num" style="width:110px">借方</th><th class="num" style="width:110px">贷方</th><th style="width:40px"></th></tr></thead><tbody id="entryRows"></tbody></table></div>
 <div class="row" style="justify-content:space-between;margin-top:10px"><button class="btn light addrow" onclick="addEntryRow()">+ 新增一行</button><span class="muted" style="font-size:12.5px">借贷合计相等才能保存</span></div>
 <div id="entryTotals" class="entry-totals"></div>
@@ -754,6 +754,12 @@ function openSubjectPicker(sel,prefer){
   document.addEventListener('pointerdown',p._outside,true);
   window.addEventListener('resize',p._close,true);
   window.addEventListener('scroll',p._close,true);
+}
+function dateKey(e){
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  let first=document.querySelector('#entryRows .entrySubject');
+  if(first)first.focus();
 }
 function entryKey(e,el,field){
   if(field==='subject'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){

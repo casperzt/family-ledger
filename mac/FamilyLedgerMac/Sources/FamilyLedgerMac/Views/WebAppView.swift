@@ -43,7 +43,7 @@ struct WebAppView: View {
             }
         }
         .frame(minWidth: 980, minHeight: 660)
-        .navigationTitle("家庭账本")
+        .navigationTitle("")
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
                 Button {
@@ -53,12 +53,6 @@ struct WebAppView: View {
                 }
                 .help("刷新页面（⌘R）")
 
-                Button {
-                    model.goBack()
-                } label: {
-                    Label("后退", systemImage: "chevron.left")
-                }
-                .disabled(!model.canGoBack)
             }
 
             ToolbarItemGroup(placement: .primaryAction) {

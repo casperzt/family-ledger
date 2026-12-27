@@ -141,7 +141,7 @@ def seed_ledger(c,ledger_id,seed_other_payable_500=True):
     a('200101','浦发财星','liability',card,False)
     a('3001','期初净资产','equity',equity); a('3002','本年利润','equity',equity)
     a('100101','人民币','asset',cash,False); a('100199','其他','asset',cash,False)
-    a('100399','其他','asset',receivable,False); a('200299','其他','liability',payable,False)
+    a('100399','其他应收','asset',receivable,False); a('200299','其他应付','liability',payable,False)
     cat('50','收入','income'); cat('60','费用','expense')
     if seed_other_payable_500:
         other_payable=c.execute("SELECT id FROM accounts WHERE ledger_id=? AND code='200299'",(ledger_id,)).fetchone()['id']
@@ -367,12 +367,13 @@ def balance_check(c,lid,as_of=None):
 
 def node_children(c,table,lid,node_id): return c.execute(f'SELECT COUNT(*) FROM {table} WHERE ledger_id=? AND parent_id=? AND deleted_at IS NULL',(lid,node_id)).fetchone()[0]
 def get_node(c,table,lid,node_id): return c.execute(f'SELECT * FROM {table} WHERE ledger_id=? AND id=?',(lid,node_id)).fetchone()
-def is_special_name(name):return name in ('其他','未分类','其他未分类')
+SPECIAL_NAMES=('其他','未分类','其他未分类','其他应收','其他应付','其他未分类收入','其他未分类费用')
+def is_special_name(name):return name in SPECIAL_NAMES
 def is_fixed_account_group(node):return node is not None and node['code'] in ('1001','1002','1003','2001','2002')
 
 def resolve_code(c,table,lid,p,name,manual):
     """手工指定两位编号（01-98，99 留给特殊名称），留空则自动取下一个。"""
-    special = name in ('其他','未分类','其他未分类')
+    special = is_special_name(name)
     if manual:
         sub = str(manual).strip()
         if not (len(sub) == 2 and sub.isdigit()):
@@ -380,7 +381,7 @@ def resolve_code(c,table,lid,p,name,manual):
         if sub == '00':
             raise HTTPException(400, '科目编号不能是 00')
         if sub == '99' and not special:
-            raise HTTPException(400, '编号 99 只用于「其他 / 未分类 / 其他未分类」')
+            raise HTTPException(400, '编号 99 只用于「其他」类科目')
         if special and sub != '99':
             raise HTTPException(400, '特殊名称必须使用编号 99')
         code = p['code'] + sub
@@ -391,7 +392,7 @@ def resolve_code(c,table,lid,p,name,manual):
 
 
 def next_code(c,table,lid,parent_id,parent_code,name):
-    special=name in ('其他','未分类','其他未分类'); seq=99 if special else None
+    special=is_special_name(name); seq=99 if special else None
     used={int(str(r['code'])[-2:]) for r in c.execute(f'SELECT code FROM {table} WHERE ledger_id=? AND parent_id=?',(lid,parent_id))}
     if special:
         if 99 in used: raise HTTPException(409,'本级已存在特殊科目')
@@ -722,9 +723,12 @@ def flow_api(start: Optional[str] = None, end: Optional[str] = None, month: Opti
             ORDER BY v.txn_date {d}, v.id {d}""".replace('{d}', 'ASC' if (order or '').lower()=='asc' else 'DESC'), (lid, start, end)).fetchall()
         out = []
         for r in rows:
-            lines = c.execute("""SELECT account_code_snapshot ac, account_name_snapshot an,
-                category_code_snapshot cc, category_name_snapshot cn, signed_fen, debit_fen, credit_fen
-                FROM journal_lines WHERE voucher_id=? ORDER BY line_order""", (r['id'],)).fetchall()
+            lines = c.execute("""SELECT COALESCE(a.code,j.account_code_snapshot) ac, COALESCE(a.name,j.account_name_snapshot) an,
+                COALESCE(ct.code,j.category_code_snapshot) cc, COALESCE(ct.name,j.category_name_snapshot) cn, j.signed_fen, j.debit_fen, j.credit_fen
+                FROM journal_lines j
+                LEFT JOIN accounts a ON a.id=j.account_id AND a.ledger_id=j.ledger_id
+                LEFT JOIN categories ct ON ct.id=j.category_id AND ct.ledger_id=j.ledger_id
+                WHERE j.voucher_id=? ORDER BY j.line_order""", (r['id'],)).fetchall()
             debit_subjects = []; credit_subjects = []
             for l in lines:
                 label = ((l['ac'] or l['cc'] or '') + ' ' + (l['an'] or l['cn'] or '')).strip()
@@ -1547,9 +1551,13 @@ def export_xlsx(start: Optional[str] = None, end: Optional[str] = None, subjects
         for v in vs:
             no=no_map.get(v['id'],''); d=v['txn_date']; k=KIND_CN.get(v['kind'],v['kind'])
             vrows.append([no,d,k,v['memo'],round(v['amount_fen']/100,2)])
-            for l in c.execute("SELECT * FROM journal_lines WHERE voucher_id=? ORDER BY line_order",(v['id'],)):
-                code=l['account_code_snapshot'] or l['category_code_snapshot'] or ''
-                name=l['account_name_snapshot'] or l['category_name_snapshot'] or ''
+            for l in c.execute("""SELECT j.*, COALESCE(a.code,j.account_code_snapshot) cur_acode, COALESCE(a.name,j.account_name_snapshot) cur_aname,
+                COALESCE(ct.code,j.category_code_snapshot) cur_ccode, COALESCE(ct.name,j.category_name_snapshot) cur_cname
+                FROM journal_lines j LEFT JOIN accounts a ON a.id=j.account_id AND a.ledger_id=j.ledger_id
+                LEFT JOIN categories ct ON ct.id=j.category_id AND ct.ledger_id=j.ledger_id
+                WHERE j.voucher_id=? ORDER BY j.line_order""",(v['id'],)):
+                code=l['cur_acode'] or l['cur_ccode'] or ''
+                name=l['cur_aname'] or l['cur_cname'] or ''
                 lrows.append([no,d,k,l['memo'] or v['memo'],code,name,round((l['debit_fen'] or 0)/100,2),round((l['credit_fen'] or 0)/100,2)])
         last=end or (vs[-1]['txn_date'] if vs else date.today().isoformat())
         brows=[['科目编码','科目名称','类别','余额（元）','方向']]

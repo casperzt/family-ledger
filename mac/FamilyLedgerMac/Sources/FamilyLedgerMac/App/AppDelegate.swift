@@ -174,11 +174,59 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         windowItem.submenu = windowMenu
         main.addItem(windowItem)
         windowMenu.addItem(makeItem("最小化", Selector(("performMiniaturize:")), key: "m"))
+        windowMenu.addItem(makeItem("全部最小化", Selector(("miniaturizeAll:")), target: NSApp))
         windowMenu.addItem(makeItem("缩放", Selector(("performZoom:"))))
-        windowMenu.addItem(makeItem("居中", #selector(centerWindow), target: self))
-        windowMenu.addItem(makeItem("填充窗口", #selector(fillWindow), target: self))
+        windowMenu.addItem(makeItem("全部缩放", #selector(zoomAllWindows), target: self))
+        windowMenu.addItem(makeItem("填充", #selector(fillWindow), key: "f", mods: [.control, .function], target: self))
+        windowMenu.addItem(makeItem("居中", #selector(centerWindow), key: "c", mods: [.control, .function], target: self))
+        windowMenu.addItem(.separator())
+
+        let moveResizeItem = NSMenuItem(title: "移动与调整大小", action: nil, keyEquivalent: "")
+        let moveResizeMenu = NSMenu(title: "移动与调整大小")
+        moveResizeItem.submenu = moveResizeMenu
+        windowMenu.addItem(moveResizeItem)
+        moveResizeMenu.addItem(makeItem("左半", #selector(tileLeftHalf), target: self))
+        moveResizeMenu.addItem(makeItem("右半", #selector(tileRightHalf), target: self))
+        moveResizeMenu.addItem(makeItem("上半", #selector(tileTopHalf), target: self))
+        moveResizeMenu.addItem(makeItem("下半", #selector(tileBottomHalf), target: self))
+        moveResizeMenu.addItem(.separator())
+        moveResizeMenu.addItem(makeItem("左上", #selector(tileTopLeft), target: self))
+        moveResizeMenu.addItem(makeItem("右上", #selector(tileTopRight), target: self))
+        moveResizeMenu.addItem(makeItem("左下", #selector(tileBottomLeft), target: self))
+        moveResizeMenu.addItem(makeItem("右下", #selector(tileBottomRight), target: self))
+        moveResizeMenu.addItem(.separator())
+        moveResizeMenu.addItem(makeItem("返回之前大小", #selector(restorePreviousFrame), target: self))
+
+        let fullScreenTileItem = NSMenuItem(title: "全屏幕平铺", action: nil, keyEquivalent: "")
+        let fullScreenTileMenu = NSMenu(title: "全屏幕平铺")
+        fullScreenTileItem.submenu = fullScreenTileMenu
+        windowMenu.addItem(fullScreenTileItem)
+        fullScreenTileMenu.addItem(makeItem("屏幕左侧", #selector(tileLeftHalf), target: self))
+        fullScreenTileMenu.addItem(makeItem("屏幕右侧", #selector(tileRightHalf), target: self))
+
+        let screens = NSScreen.screens
+        if screens.count > 1 {
+            let screensItem = NSMenuItem(title: "移到显示器", action: nil, keyEquivalent: "")
+            let screensMenu = NSMenu(title: "移到显示器")
+            screensItem.submenu = screensMenu
+            windowMenu.addItem(screensItem)
+            for screen in screens {
+                let item = makeItem("移到 " + screen.localizedName, #selector(moveToScreen(_:)), target: self)
+                item.representedObject = screen
+                screensMenu.addItem(item)
+            }
+        }
+
+        windowMenu.addItem(.separator())
+        windowMenu.addItem(makeItem("关闭窗口", Selector(("performClose:")), key: "w"))
         windowMenu.addItem(.separator())
         windowMenu.addItem(makeItem("前置全部窗口", Selector(("arrangeInFront:")), target: NSApp))
+        windowMenu.addItem(makeItem("排列到最前", Selector(("arrangeInFront:")), target: NSApp))
+        windowMenu.addItem(makeItem("从组中移除窗口", Selector(("removeWindowFromSet:"))))
+        windowMenu.addItem(.separator())
+        let windowEntry = makeItem("家庭账本", #selector(focusMainWindow), target: self)
+        windowEntry.state = .on
+        windowMenu.addItem(windowEntry)
 
         // 帮助
         let helpItem = NSMenuItem(title: "帮助", action: nil, keyEquivalent: "")
@@ -213,18 +261,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.post(name: .familyLedgerPrint, object: nil)
     }
 
-    @objc private func centerWindow() {
-        keyWindow()?.center()
-    }
-
-    @objc private func fillWindow() {
-        guard let window = keyWindow() else { return }
-        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
-        window.setFrame(visible, display: true)
-    }
+    private var previousWindowFrame: NSRect?
+    private var windowWasTiled = false
 
     private func keyWindow() -> NSWindow? {
         NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible })
+    }
+
+    private func screenOf(_ window: NSWindow) -> NSScreen? {
+        window.screen ?? NSScreen.main ?? NSScreen.screens.first
+    }
+
+    @objc private func zoomAllWindows() {
+        for window in NSApp.windows where window.isVisible { window.performZoom(nil) }
+    }
+
+    @objc private func centerWindow() {
+        guard let window = keyWindow(), let screen = screenOf(window) else { return }
+        let vf = screen.visibleFrame
+        var frame = window.frame
+        frame.origin.x = vf.midX - frame.width / 2
+        frame.origin.y = vf.midY - frame.height / 2
+        window.setFrame(frame, display: true)
+    }
+
+    @objc private func fillWindow() {
+        applyTiledFrame { vf in vf }
+    }
+
+    @objc private func tileLeftHalf() { applyTiledFrame { vf in NSRect(x: vf.minX, y: vf.minY, width: vf.width / 2, height: vf.height) } }
+    @objc private func tileRightHalf() { applyTiledFrame { vf in NSRect(x: vf.midX, y: vf.minY, width: vf.width / 2, height: vf.height) } }
+    @objc private func tileTopHalf() { applyTiledFrame { vf in NSRect(x: vf.minX, y: vf.midY, width: vf.width, height: vf.height / 2) } }
+    @objc private func tileBottomHalf() { applyTiledFrame { vf in NSRect(x: vf.minX, y: vf.minY, width: vf.width, height: vf.height / 2) } }
+    @objc private func tileTopLeft() { applyTiledFrame { vf in NSRect(x: vf.minX, y: vf.midY, width: vf.width / 2, height: vf.height / 2) } }
+    @objc private func tileTopRight() { applyTiledFrame { vf in NSRect(x: vf.midX, y: vf.midY, width: vf.width / 2, height: vf.height / 2) } }
+    @objc private func tileBottomLeft() { applyTiledFrame { vf in NSRect(x: vf.minX, y: vf.minY, width: vf.width / 2, height: vf.height / 2) } }
+    @objc private func tileBottomRight() { applyTiledFrame { vf in NSRect(x: vf.midX, y: vf.minY, width: vf.width / 2, height: vf.height / 2) } }
+
+    private func applyTiledFrame(_ compute: (NSRect) -> NSRect) {
+        guard let window = keyWindow(), let screen = screenOf(window) else { return }
+        if !windowWasTiled { previousWindowFrame = window.frame; windowWasTiled = true }
+        window.setFrame(compute(screen.visibleFrame), display: true)
+    }
+
+    @objc private func restorePreviousFrame() {
+        guard let window = keyWindow(), let frame = previousWindowFrame else { return }
+        window.setFrame(frame, display: true)
+        windowWasTiled = false
+    }
+
+    @objc private func moveToScreen(_ sender: NSMenuItem) {
+        guard let window = keyWindow(), let screen = sender.representedObject as? NSScreen else { return }
+        let vf = screen.visibleFrame
+        var frame = window.frame
+        frame.origin.x = vf.minX + max(0, (vf.width - frame.width) / 2)
+        frame.origin.y = vf.minY + max(0, (vf.height - frame.height) / 2)
+        window.setFrame(frame, display: true)
+        windowWasTiled = false
+    }
+
+    @objc private func focusMainWindow() {
+        keyWindow()?.makeKeyAndOrderFront(nil)
     }
 
     @objc private func showHelp() {

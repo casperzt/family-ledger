@@ -212,7 +212,7 @@ final class WebViewModel: NSObject, ObservableObject {
         + '<div class="muted settings-desc" id="macClientUser"></div>'
         + '<div class="muted settings-desc">修改服务器地址后需要重新登录。</div>'
         + '<div class="settings-desc" id="macClientMsg"></div>';
-      grid.insertBefore(card, grid.firstChild);
+      if(grid.children.length>1){grid.insertBefore(card, grid.children[1]);}else{grid.appendChild(card);}
       window.macSaveServer=function(){
         var inp=document.getElementById('macServerAddress');
         var msg=document.getElementById('macClientMsg');

@@ -171,6 +171,11 @@ body{color:var(--ink2)}
 .toolbar .btn{height:38px!important;min-height:38px;padding:0 16px;border-radius:8px;font-size:14px;box-shadow:none}
 .toolbar .btn.light.outline,#accOrderBtn{background:#fff!important;border:1px solid #d8dde6!important;color:#303A49!important;box-shadow:none!important}
 .toolbar input[type=date]{width:150px}
+/* 账册：顶部标题与筛选栏滚动固定 */
+#page-accounts .accounts-sticky{position:sticky;top:var(--app-header-h,78px);z-index:9;background:#fff;padding:2px 0 10px;margin-bottom:2px;box-shadow:0 10px 14px -14px rgba(15,23,42,.35)}
+#page-accounts .accounts-sticky .section-title{margin-top:0;margin-bottom:10px}
+#page-accounts .accounts-sticky .toolbar{margin-bottom:0}
+@media (max-width:560px){#page-accounts .accounts-sticky{position:static;background:transparent;box-shadow:none;padding:0}}
 /* 记一笔 */
 #page-entry .formrow.single{margin:0 0 16px}
 #txnDate{height:40px;min-height:40px;width:220px;max-width:100%;padding:0 12px;border:1px solid #E2E6EC;border-radius:8px;font-size:14px;color:#333B48;background:#fff}
@@ -466,6 +471,8 @@ body{color:var(--ink2)}
   .calc button.eq{background:linear-gradient(135deg,#244d8f,#3269B2)!important;color:#fff!important}
   .entry-actions .btn.light{background:#222b36!important;border-color:#3a4553!important;color:#e6edf3!important}
   .entry-top-actions .btn.light:not(.addrow){background:#222b36!important;border-color:#3a4553!important;color:#e6edf3!important}
+  #page-accounts .accounts-sticky{background:#161b22!important;box-shadow:0 10px 14px -14px rgba(0,0,0,.7)!important}
+  @media (max-width:560px){#page-accounts .accounts-sticky{background:transparent!important;box-shadow:none!important}}
   .nr{border-bottom-color:#2a3038!important}
   .nr:hover{background:#1b2431!important}
   .nr .name{color:#e6edf3!important}
@@ -571,7 +578,7 @@ function setTheme(mode){
 <div id="entryMsg" class="notice hidden"></div>
 </div></section>
 <section id="page-flow" class="hidden"><div class="card"><div class="section-title"><h2>流水账</h2><span id="flowMonthLabel" class="muted"></span></div><div class="toolbar"><div class="fld"><label>开始日期</label><input id="flowStart" type="date" onchange="loadFlow()"></div><div class="fld"><label>结束日期</label><input id="flowEnd" type="date" onchange="loadFlow()"></div><div class="fld"><button class="btn" onclick="loadFlow()">查询</button></div><div class="fld"><button class="btn light outline" id="flowOrderBtn" onclick="toggleFlowOrder()">日期 ↓</button></div></div><div class="muted" style="margin-bottom:8px">全账套，按日期排列，不分账户；双击一行修改凭证。</div><div id="flowList" style="overflow:auto"></div></div></section>
-<section id="page-accounts" class="hidden"><div class="card"><div class="section-title"><h2>账册</h2><span id="accountMonthLabel"></span><input id="accountMonth" type="hidden"></div><div class="toolbar"><div class="fld"><label>开始日期</label><input id="accStart" type="date" onchange="loadAccountRegister()"></div><div class="fld"><label>结束日期</label><input id="accEnd" type="date" onchange="loadAccountRegister()"></div><div class="fld" style="flex:1 1 200px"><label>选择科目</label><select id="registerAccount" onchange="loadAccountRegister()"></select></div><div class="fld"><button class="btn light outline" id="accOrderBtn" onclick="toggleAccOrder()">日期 ↓</button></div><div class="fld"><button class="btn export-btn" onclick="exportAccountLedger()">导出 Excel</button></div><div class="fld"><button class="btn light outline" onclick="backToTrialBalance()">← 返回科目余额表</button></div></div><div id="accountRegister"></div></div></section>
+<section id="page-accounts" class="hidden"><div class="card"><div class="accounts-sticky"><div class="section-title"><h2>账册</h2><span id="accountMonthLabel"></span><input id="accountMonth" type="hidden"></div><div class="toolbar"><div class="fld"><label>开始日期</label><input id="accStart" type="date" onchange="loadAccountRegister()"></div><div class="fld"><label>结束日期</label><input id="accEnd" type="date" onchange="loadAccountRegister()"></div><div class="fld" style="flex:1 1 200px"><label>选择科目</label><select id="registerAccount" onchange="loadAccountRegister()"></select></div><div class="fld"><button class="btn light outline" id="accOrderBtn" onclick="toggleAccOrder()">日期 ↓</button></div><div class="fld"><button class="btn export-btn" onclick="exportAccountLedger()">导出 Excel</button></div><div class="fld"><button class="btn light outline" onclick="backToTrialBalance()">← 返回科目余额表</button></div></div></div><div id="accountRegister"></div></div></section>
 <section id="page-reports" class="hidden"><iframe id="reportsFrame" title="报表" style="width:100%;border:0;display:block;min-height:900px"></iframe></section>
 <section id="page-trial" class="hidden"><iframe id="trialFrame" title="科目余额表" style="width:100%;border:0;display:block;min-height:900px"></iframe></section>
 <section id="page-nodes" class="hidden"><div class="card"><h2>科目与账户</h2><div class="formrow single"><div class="node-search-wrap"><input id="nodeSearch" placeholder="按编号或名称搜索科目" oninput="searchNodes()"></div></div><div id="nodeSearchResults"></div><div id="settingsNodes"></div></div></section>
@@ -631,6 +638,10 @@ window.addEventListener('message',function(ev){
   if(ev.origin!==location.origin||!ev.data||ev.data.type!=='open-subject-ledger')return;
   openSubjectLedger(ev.data.subject,ev.data.start,ev.data.end);
 });
+function syncHeaderHeight(){var h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--app-header-h',Math.round(h.getBoundingClientRect().height)+'px')}
+window.addEventListener('resize',syncHeaderHeight);
+if(window.ResizeObserver){try{new ResizeObserver(syncHeaderHeight).observe(document.querySelector('header'))}catch(e){}}
+syncHeaderHeight();
 function moneyPlain(f){f=Number(f||0);return (f<0?'-':'')+(Math.abs(f)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
 var balanceCache={};
 function subjectDir(val){

@@ -171,6 +171,8 @@ body{color:var(--ink2)}
 .toolbar .btn{height:38px!important;min-height:38px;padding:0 16px;border-radius:8px;font-size:14px;box-shadow:none}
 .toolbar .btn.light.outline,#accOrderBtn{background:#fff!important;border:1px solid #d8dde6!important;color:#303A49!important;box-shadow:none!important}
 .toolbar input[type=date]{width:150px}
+#accountRegister .ledger-table-wrap{overflow:auto;max-height:70vh;overscroll-behavior:contain;border-radius:12px}
+#accountRegister .ledger-table-wrap thead th{position:sticky;top:0;z-index:3;background:var(--thead)!important;box-shadow:0 1px 0 #e1e7ef}
 /* 账册：顶部标题与筛选栏滚动固定 */
 #page-accounts .accounts-sticky{position:sticky;top:var(--app-header-h,78px);z-index:9;background:#fff;padding:2px 0 10px;margin-bottom:2px;box-shadow:0 10px 14px -14px rgba(15,23,42,.35)}
 #page-accounts .accounts-sticky .section-title{margin-top:0;margin-bottom:10px}
@@ -472,6 +474,7 @@ body{color:var(--ink2)}
   .entry-actions .btn.light{background:#222b36!important;border-color:#3a4553!important;color:#e6edf3!important}
   .entry-top-actions .btn.light:not(.addrow){background:#222b36!important;border-color:#3a4553!important;color:#e6edf3!important}
   #page-accounts .accounts-sticky{background:#161b22!important;box-shadow:0 10px 14px -14px rgba(0,0,0,.7)!important}
+  #accountRegister .ledger-table-wrap thead th{box-shadow:0 1px 0 #2a3038}
   @media (max-width:560px){#page-accounts .accounts-sticky{background:transparent!important;box-shadow:none!important}}
   .nr{border-bottom-color:#2a3038!important}
   .nr:hover{background:#1b2431!important}
@@ -617,6 +620,16 @@ async function startApp(){
 csrf=csrf||decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith('ledger_csrf='))||'').split('=').slice(1).join('='));boot=await api('/api/bootstrap');$('authView').classList.add('hidden');$('appView').classList.remove('hidden');setUserTag(boot.user);let d=new Date(),localDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),m=localDate.slice(0,7);$('globalMonth').value=m;$('globalMonthButton').textContent=formatPeriod(m);$('homeMonth').value=m;$('accountMonth').value=m;$('txnDate').value=localDate;$('txnDate').min=m+'-01';$('txnDate').max=m+'-'+String(new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate()).padStart(2,'0');populateSelects();if($('entryRows')&&!$('entryRows').children.length)resetEntry();await loadHome();await loadAllAccounts();await loadClosings();await loadBackups();await refreshGlobalPeriod();loadMemos();let _q=new URLSearchParams(location.search);if(_q.get('openSubject')){openSubjectLedger(_q.get('openSubject'),_q.get('accStart'),_q.get('accEnd'));try{history.replaceState(null,'',location.pathname)}catch(e){}}}
 async function logout(){try{await api('/api/logout',{method:'POST'})}catch(e){}location.reload()}
 function page(p,b){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('.nav button[data-page]').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');if(p==='accounts')loadAccountRegister();if(p==='flow')loadFlow();if(p==='reports')loadFrame('reportsFrame','/reports?embed=1');if(p==='trial')loadFrame('trialFrame','/trial-balance?embed=1');if(p==='reports')loadReports();if(p==='settings'){loadSettings();loadLedgers();loadClosings();loadBackups()}if(p==='nodes'){loadSettings()}if(p==='entry'){balanceCache={};refreshEntryBalances()}}
+function sizeLedgerTable(){
+  var w=document.querySelector('#accountRegister .ledger-table-wrap');if(!w)return;
+  var hdr=document.querySelector('header'),st=document.querySelector('#page-accounts .accounts-sticky');
+  var hh=hdr?hdr.getBoundingClientRect().height:0;
+  var sh=st?st.getBoundingClientRect().height:0;
+  var top=w.getBoundingClientRect().top;
+  var avail=window.innerHeight-Math.max(top,hh+sh+12)-16;
+  w.style.maxHeight=Math.max(220,Math.floor(avail))+'px';
+}
+window.addEventListener('resize',sizeLedgerTable);
 function backToTrialBalance(){
   let st=$('accStart').value,en=$('accEnd').value;
   page('trial',document.querySelector('.nav button[data-page="trial"]'));
@@ -1174,11 +1187,12 @@ async function loadAccountRegister(){if(!boot)return;let _seq=++accSeq;ensureRan
   if(!d.rows.length&&!d.opening_fen){$('accountRegister').innerHTML='<div class="muted">这个日期段没有流水</div>';return}
   let sign=(typ==='account')?((d.account&&d.account.kind==='liability')?-1:1):((d.subject&&d.subject.kind==='expense')?1:-1);
   let ending=(d.opening_fen||0)+sign*d.rows.reduce((s,r)=>s+(r.debit_fen||0)-(r.credit_fen||0),0);
-  $('accountRegister').innerHTML='<div style="overflow:auto"><table><thead><tr><th>编号</th><th>时间</th><th>摘要</th><th class="num">借方发生额</th><th class="num">贷方发生额</th><th class="num">余额</th></tr></thead><tbody>'
+  $('accountRegister').innerHTML='<div class="ledger-table-wrap"><table><thead><tr><th>编号</th><th>时间</th><th>摘要</th><th class="num">借方发生额</th><th class="num">贷方发生额</th><th class="num">余额</th></tr></thead><tbody>'
    +d.rows.map(r=>`<tr style="cursor:pointer" ondblclick="editVoucher(${r.voucher_id})" title="双击修改凭证"><td>${r.no||''}</td><td>${r.txn_date}</td><td>${esc(r.memo||'')}</td><td class="num">${r.debit_fen?moneyPlain(r.debit_fen):''}</td><td class="num">${r.credit_fen?moneyPlain(r.credit_fen):''}</td><td class="num">${moneyPlain(r.balance_fen)}</td></tr>`).join('')
    +`<tr class="balance-row"><td></td><td>期末</td><td>期末余额</td><td></td><td></td><td class="num">${moneyPlain(ending)}</td></tr>`
    +`<tr class="balance-row"><td></td><td>期初</td><td>期初余额</td><td></td><td></td><td class="num">${moneyPlain(d.opening_fen||0)}</td></tr>`
    +'</tbody></table></div>';
+  sizeLedgerTable();
  }catch(e){$('accountRegister').textContent=e.message}}
 async function deleteVoucher(id){
   if(!id)return;

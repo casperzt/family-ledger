@@ -825,6 +825,21 @@ def ledger_api(account: str, start: Optional[str] = None, end: Optional[str] = N
         return {'account': {'code': a['code'], 'name': a['name'], 'kind': a['kind']},
                 'start': start, 'end': end, 'opening_fen': sign * opening, 'rows': out}
 
+@app.get('/api/subject-usage')
+def subject_usage(limit: int = 6, ctx=Depends(current)):
+    limit = max(1, min(limit, 20))
+    with db() as c:
+        ledger(c, ctx); lid = ctx['ledger_id']
+        rows = c.execute("""SELECT s.subject, COUNT(*) cnt, MAX(s.d) last_date FROM (
+            SELECT CASE WHEN j.account_id IS NOT NULL THEN 'account:'||j.account_id ELSE 'category:'||j.category_id END subject, v.txn_date d
+            FROM journal_lines j JOIN vouchers v ON v.id=j.voucher_id AND v.ledger_id=j.ledger_id
+            LEFT JOIN accounts a ON a.id=j.account_id AND a.ledger_id=j.ledger_id
+            LEFT JOIN categories ct ON ct.id=j.category_id AND ct.ledger_id=j.ledger_id
+            WHERE j.ledger_id=? AND v.status='posted' AND v.is_system=0
+              AND ((j.account_id IS NOT NULL AND a.active=1 AND a.deleted_at IS NULL) OR (j.category_id IS NOT NULL AND ct.active=1 AND ct.deleted_at IS NULL))
+            ) s GROUP BY s.subject ORDER BY cnt DESC, last_date DESC, s.subject LIMIT ?""", (lid, limit)).fetchall()
+        return {'items': [{'subject': r['subject'], 'count': r['cnt']} for r in rows]}
+
 @app.get('/api/subject-balance')
 def subject_balance(subject: str, as_of: Optional[str] = None, ctx=Depends(current)):
     with db() as c:

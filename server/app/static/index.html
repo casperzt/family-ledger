@@ -617,7 +617,7 @@ function showRegister(){$('loginForm').classList.add('hidden');$('registerForm')
 async function login(){try{let x=await api('/api/login',{method:'POST',body:{username:$('loginUser').value,password:$('loginPass').value,client_name:'browser'}});csrf=x.csrf_token;await startApp()}catch(e){msg('authMsg',e.message,true)}}
 async function register(){try{let x=await api('/api/register',{method:'POST',body:{username:$('regUser').value,display_name:$('regName').value,ledger_name:$('regLedger').value,password:$('regPass').value}});csrf=x.csrf_token;await startApp()}catch(e){msg('authMsg',e.message,true)}}
 async function startApp(){
-csrf=csrf||decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith('ledger_csrf='))||'').split('=').slice(1).join('='));boot=await api('/api/bootstrap');$('authView').classList.add('hidden');$('appView').classList.remove('hidden');setUserTag(boot.user);let d=new Date(),localDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),m=localDate.slice(0,7);$('globalMonth').value=m;$('globalMonthButton').textContent=formatPeriod(m);$('homeMonth').value=m;$('accountMonth').value=m;$('txnDate').value=localDate;$('txnDate').min=m+'-01';$('txnDate').max=m+'-'+String(new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate()).padStart(2,'0');populateSelects();if($('entryRows')&&!$('entryRows').children.length)resetEntry();await loadHome();await loadAllAccounts();await loadClosings();await loadBackups();await refreshGlobalPeriod();loadMemos();let _q=new URLSearchParams(location.search);if(_q.get('openSubject')){openSubjectLedger(_q.get('openSubject'),_q.get('accStart'),_q.get('accEnd'));try{history.replaceState(null,'',location.pathname)}catch(e){}}}
+csrf=csrf||decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith('ledger_csrf='))||'').split('=').slice(1).join('='));boot=await api('/api/bootstrap');await loadFrequentSubjects();$('authView').classList.add('hidden');$('appView').classList.remove('hidden');setUserTag(boot.user);let d=new Date(),localDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),m=localDate.slice(0,7);$('globalMonth').value=m;$('globalMonthButton').textContent=formatPeriod(m);$('homeMonth').value=m;$('accountMonth').value=m;$('txnDate').value=localDate;$('txnDate').min=m+'-01';$('txnDate').max=m+'-'+String(new Date(Number(m.slice(0,4)),Number(m.slice(5,7)),0).getDate()).padStart(2,'0');populateSelects();if($('entryRows')&&!$('entryRows').children.length)resetEntry();await loadHome();await loadAllAccounts();await loadClosings();await loadBackups();await refreshGlobalPeriod();loadMemos();let _q=new URLSearchParams(location.search);if(_q.get('openSubject')){openSubjectLedger(_q.get('openSubject'),_q.get('accStart'),_q.get('accEnd'));try{history.replaceState(null,'',location.pathname)}catch(e){}}}
 async function logout(){try{await api('/api/logout',{method:'POST'})}catch(e){}location.reload()}
 function page(p,b){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('.nav button[data-page]').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');if(p==='accounts')loadAccountRegister();if(p==='flow')loadFlow();if(p==='reports')loadFrame('reportsFrame','/reports?embed=1');if(p==='trial')loadFrame('trialFrame','/trial-balance?embed=1');if(p==='reports')loadReports();if(p==='settings'){loadSettings();loadLedgers();loadClosings();loadBackups()}if(p==='nodes'){loadSettings()}if(p==='entry'){balanceCache={};refreshEntryBalances()}}
 function sizeLedgerTable(){
@@ -656,7 +656,10 @@ window.addEventListener('resize',syncHeaderHeight);
 if(window.ResizeObserver){try{new ResizeObserver(syncHeaderHeight).observe(document.querySelector('header'))}catch(e){}}
 syncHeaderHeight();
 function moneyPlain(f){f=Number(f||0);return (f<0?'-':'')+(Math.abs(f)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
-var balanceCache={};
+var balanceCache={},freqSubjects=[];
+async function loadFrequentSubjects(){
+  try{var d=await api('/api/subject-usage?limit=6');freqSubjects=(d.items||[]).map(function(x){return x.subject})}catch(e){freqSubjects=[]}
+}
 function subjectDir(val){
   var parts=String(val||'').split(':'),id=Number(parts[1]);
   if(parts[0]==='account'){
@@ -721,7 +724,7 @@ function settingsTab(t,b){
   $('settingsAccounts').classList.toggle('hidden',t!=='accounts');
   $('settingsCategories').classList.toggle('hidden',t!=='categories');
 }
-function subjectOptionHtml(only,placeholder){
+function subjectOptionHtml(only,placeholder,frequent){
   let all=[];
   boot.accounts.filter(a=>a.active&&!a.deleted_at).forEach(a=>all.push(Object.assign({},a,{_t:'account'})));
   if(only!=='accounts')boot.categories.filter(c=>c.active&&!c.deleted_at).forEach(c=>all.push(Object.assign({},c,{_t:'category'})));
@@ -730,6 +733,16 @@ function subjectOptionHtml(only,placeholder){
   byParent.forEach(arr=>arr.sort((x,y)=>String(x.code).localeCompare(String(y.code))));
   let out=[];
   if(placeholder)out.push('<option value="">请选择科目</option>');
+  let freqNodes=[];
+  if(frequent&&freqSubjects.length){
+    let byVal=new Map(all.map(n=>[n._t+':'+n.id,n])),seen=new Set();
+    freqSubjects.forEach(v=>{let n=byVal.get(v);if(n&&!seen.has(v)){seen.add(v);freqNodes.push(n)}});
+    if(freqNodes.length){
+      out.push('<option value="__frequent__" disabled>常用科目</option>');
+      freqNodes.forEach(n=>out.push(`<option value="${n._t}:${n.id}" data-kind="${n.kind}" data-frequent="1">★ ${esc(n.code)} ${esc(n.name)}</option>`));
+      out.push('<option value="__all__" disabled>全部科目</option>');
+    }
+  }
   let roots=all.filter(n=>!n.parent_id).sort((x,y)=>String(x.code).localeCompare(String(y.code)));
   let emit=(n,depth)=>{
     let kids=byParent.get(n._t+':'+n.id)||[];
@@ -762,14 +775,14 @@ function refreshEntrySubjects(){
   rows.forEach(tr=>{
     let sel=tr.querySelector('.entrySubject'); if(!sel)return;
     let prev=sel.value;
-    sel.innerHTML=subjectOptionHtml(null,true);
+    sel.innerHTML=subjectOptionHtml(null,true,true);
     sel.value=(prev&&[...sel.options].some(o=>o.value===prev&&!o.disabled))?prev:'';
   });
   refreshEntryBalances();
 }
 var calcTarget=null;
 function entryRowHtml(){
-  return `<tr><td><select class="entrySubject" onkeydown="entryKey(event,this,'subject')" onchange="updateRowBalance(this.closest('tr'))">${subjectOptionHtml(null,true)}</select></td>
+  return `<tr><td><select class="entrySubject" onkeydown="entryKey(event,this,'subject')" onchange="updateRowBalance(this.closest('tr'))">${subjectOptionHtml(null,true,true)}</select></td>
     <td class="num entryBalance muted">—</td>
     <td><input class="entryMemo" list="memoList" placeholder="摘要" onkeydown="entryKey(event,this,'memo')"></td>
     <td class="num"><input class="entryDebit num" inputmode="decimal" placeholder="0.00" onfocus="calcTarget=this" oninput="recalcEntry()" onblur="roundAmt(this)" onkeydown="entryKey(event,this,'debit')"></td>
@@ -1041,6 +1054,7 @@ async function saveJournal(){
     let okText='保存成功，凭证号 '+(x.no||x.id);
     balanceCache={};
     resetEntry();
+    await loadFrequentSubjects();refreshEntrySubjects();
     if($('entryModal')&&$('entryModal').style.display==='flex')closeEntryModal();
     await loadHome();await refreshGlobalPeriod();
     if(!$('page-flow').classList.contains('hidden'))loadFlow();

@@ -51,7 +51,6 @@ struct WebAppView: View {
                 } label: {
                     Label("刷新", systemImage: "arrow.clockwise")
                 }
-                .keyboardShortcut("r", modifiers: .command)
                 .help("刷新页面（⌘R）")
 
                 Button {
@@ -93,6 +92,12 @@ struct WebAppView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView()
                 .environmentObject(appState)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .familyLedgerReload)) { _ in
+            model.reload(server: appState.serverAddress, token: appState.authToken)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .familyLedgerOpenSettings)) { _ in
+            showSettings = true
         }
         .onAppear {
             model.start(server: appState.serverAddress, token: appState.authToken)

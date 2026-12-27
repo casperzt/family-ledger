@@ -66,13 +66,6 @@ struct WebAppView: View {
                 .help("在默认浏览器打开")
 
                 Button {
-                    showSettings = true
-                } label: {
-                    Label("设置", systemImage: "gearshape")
-                }
-                .help("服务器地址与账号")
-
-                Button {
                     Task {
                         await model.clearWebData()
                         await appState.logout()
@@ -91,9 +84,12 @@ struct WebAppView: View {
             model.reload(server: appState.serverAddress, token: appState.authToken)
         }
         .onReceive(NotificationCenter.default.publisher(for: .familyLedgerOpenSettings)) { _ in
-            showSettings = true
+            model.openSettingsPage { ok in
+                if !ok { showSettings = true }
+            }
         }
         .onAppear {
+            model.appState = appState
             model.start(server: appState.serverAddress, token: appState.authToken)
         }
     }
@@ -120,6 +116,7 @@ final class WebViewModel: NSObject, ObservableObject {
     @Published private(set) var canGoBack = false
 
     let webView: WKWebView
+    weak var appState: AppState?
     private var serverHost = ""
     private var didStart = false
 
@@ -132,6 +129,7 @@ final class WebViewModel: NSObject, ObservableObject {
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
+        webView.configuration.userContentController.add(ScriptMessageProxy(self), name: "familyLedger")
     }
 
     func start(server: String, token: String?) {
@@ -165,6 +163,7 @@ final class WebViewModel: NSObject, ObservableObject {
         let controller = webView.configuration.userContentController
         controller.removeAllUserScripts()
         controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        controller.addUserScript(WKUserScript(source: Self.clientSettingsScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
         var request = URLRequest(url: base)
         request.timeoutInterval = 30
@@ -193,6 +192,102 @@ final class WebViewModel: NSObject, ObservableObject {
         canGoBack = webView.canGoBack
     }
 
+    // MARK: - 网页「设置」页中的客户端设置
+
+    private static let clientSettingsScript = #"""
+    (function(){
+      if(document.getElementById('macClientSettingsCard')) return;
+      var grid=document.querySelector('#page-settings .settings-grid');
+      if(!grid) return;
+      var card=document.createElement('div');
+      card.className='card settings-card';
+      card.id='macClientSettingsCard';
+      card.innerHTML='<div class="section-title"><h3>客户端设置</h3></div>'
+        + '<div class="formrow single" style="margin:0 0 10px"><div><label>服务器地址</label><input id="macServerAddress" type="text" autocomplete="off" spellcheck="false"></div></div>'
+        + '<div class="row" style="gap:8px;margin-bottom:8px">'
+        + '<button class="btn" onclick="macSaveServer()">保存服务器</button>'
+        + '<button class="btn light" onclick="macResetServer()">恢复默认</button>'
+        + '<button class="btn danger" onclick="macLogout()">退出登录</button>'
+        + '</div>'
+        + '<div class="muted settings-desc" id="macClientUser"></div>'
+        + '<div class="muted settings-desc">修改服务器地址后需要重新登录。</div>'
+        + '<div class="settings-desc" id="macClientMsg"></div>';
+      grid.insertBefore(card, grid.firstChild);
+      window.macSaveServer=function(){
+        var inp=document.getElementById('macServerAddress');
+        var msg=document.getElementById('macClientMsg');
+        var v=(inp&&inp.value||'').trim();
+        if(!v){msg.textContent='请输入服务器地址';msg.style.color='#D94B4B';return;}
+        msg.textContent='正在保存…';msg.style.color='';
+        window.webkit.messageHandlers.familyLedger.postMessage({action:'saveServer',server:v});
+      };
+      window.macResetServer=function(){
+        var inp=document.getElementById('macServerAddress');
+        if(inp) inp.value=window.__macDefaultServer||'';
+      };
+      window.macLogout=function(){
+        window.webkit.messageHandlers.familyLedger.postMessage({action:'logout'});
+      };
+      window.macSetClientSettings=function(server,user,defaultServer,err,ok){
+        window.__macDefaultServer=defaultServer||window.__macDefaultServer||'';
+        var inp=document.getElementById('macServerAddress');
+        if(inp) inp.value=server||'';
+        var u=document.getElementById('macClientUser');
+        if(u) u.textContent='当前用户：'+(user||'');
+        var msg=document.getElementById('macClientMsg');
+        if(msg){
+          if(err){msg.textContent=err;msg.style.color='#D94B4B'}
+          else if(ok){msg.textContent=ok;msg.style.color='#26966A'}
+        }
+      };
+    })();
+    """#
+
+    func syncClientSettingsToPage(error: String? = nil, ok: String? = nil) {
+        guard let appState else { return }
+        let args = [appState.serverAddress, appState.displayName ?? "", AppState.defaultServer, error ?? "", ok ?? ""]
+            .map { jsString($0) }
+            .joined(separator: ",")
+        let js = "if(window.macSetClientSettings){window.macSetClientSettings(\(args));}"
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    func openSettingsPage(completion: @escaping (Bool) -> Void) {
+        let js = #"(function(){var b=document.querySelector('.nav button[data-page="settings"]');if(b&&typeof page==='function'){page('settings',b);window.scrollTo(0,0);return true}return false})()"#
+        webView.evaluateJavaScript(js) { result, error in
+            let ok = error == nil && ((result as? Bool) ?? false)
+            DispatchQueue.main.async { completion(ok) }
+        }
+    }
+
+    private func jsString(_ value: String) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: [value]),
+              let text = String(data: data, encoding: .utf8) else { return "\"\"" }
+        return String(text.dropFirst().dropLast())
+    }
+
+    private func handleScriptMessage(name: String, body: [String: Any]?) {
+        guard name == "familyLedger", let body, let action = body["action"] as? String else { return }
+        guard let appState else { return }
+        if action == "saveServer" {
+            let server = (body["server"] as? String) ?? ""
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if let error = await appState.saveServerAddress(server) {
+                    self.syncClientSettingsToPage(error: error)
+                } else if appState.phase == .loggedIn {
+                    self.syncClientSettingsToPage(ok: "已保存")
+                }
+            }
+        } else if action == "logout" {
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                await self.clearWebData()
+                await appState.logout()
+            }
+        }
+    }
+
     private func shouldDownload(_ url: URL) -> Bool {
         let path = url.path
         return path.hasPrefix("/api/export/") || path == "/api/backups/export"
@@ -217,6 +312,7 @@ extension WebViewModel: WKNavigationDelegate {
         isLoading = false
         errorMessage = nil
         updateBackState()
+        syncClientSettingsToPage()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -366,5 +462,28 @@ extension WebViewModel: WKDownloadDelegate {
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
         presentError("下载失败：\(error.localizedDescription)")
+    }
+}
+
+
+private final class ScriptMessageProxy: NSObject, WKScriptMessageHandler {
+    weak var target: WKScriptMessageHandler?
+
+    init(_ target: WKScriptMessageHandler) {
+        self.target = target
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        target?.userContentController(userContentController, didReceive: message)
+    }
+}
+
+extension WebViewModel: WKScriptMessageHandler {
+    nonisolated func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        let name = message.name
+        let body = message.body as? [String: Any]
+        Task { @MainActor [weak self] in
+            self?.handleScriptMessage(name: name, body: body)
+        }
     }
 }

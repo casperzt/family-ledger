@@ -173,6 +173,50 @@ body{color:var(--ink2)}
 .toolbar input[type=date]{width:150px}
 #accountRegister .ledger-table-wrap{overflow:auto;max-height:70vh;overscroll-behavior:contain;border-radius:12px}
 #accountRegister .ledger-table-wrap thead th{position:sticky;top:0;z-index:3;background:var(--thead)!important;box-shadow:0 1px 0 #e1e7ef}
+.nav button.print-nav{background:#fff;color:#3269B2;border:1px solid #d6e3f5}
+.nav button.print-nav:hover{background:#EAF1FB}
+.print-overlay{position:fixed;inset:0;z-index:3000;background:#e5e7eb;display:flex;flex-direction:column}
+.print-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border-bottom:1px solid #d8dde6;padding:10px 18px;box-shadow:0 2px 8px rgba(15,23,42,.08);z-index:2}
+.print-title{font-size:14px;color:#303A49;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.print-title b{font-size:16px;margin-right:8px;color:#1d2129}
+.print-scroll{flex:1;overflow:auto;padding:22px 12px 40px;display:flex;justify-content:center;align-items:flex-start}
+.print-sheet{background:#fff;color:#111;width:210mm;min-height:297mm;max-width:100%;padding:16mm 14mm;box-shadow:0 10px 30px rgba(15,23,42,.22);border-radius:2px;box-sizing:border-box}
+.print-doc{font:12px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;color:#111}
+.print-doc .print-head{margin-bottom:12px;border-bottom:1.5px solid #333;padding-bottom:8px}
+.print-doc .print-head h1{font-size:20px;margin:0 0 4px;font-weight:700;color:#111}
+.print-doc .print-sub{font-size:12.5px;color:#333}
+.print-doc .print-meta{font-size:11px;color:#666;margin-top:2px}
+.print-doc h1{font-size:18px;margin:0 0 8px;color:#111}
+.print-doc h3{font-size:13.5px;margin:12px 0 5px;color:#111}
+.print-doc .card{border:1px solid #d9dde4;border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#fff;box-shadow:none!important}
+.print-doc table{width:100%;border-collapse:collapse;font-size:10.5px;margin:5px 0}
+.print-doc th,.print-doc td{padding:4px 5px;border-bottom:1px solid #dfe3e8;text-align:left;white-space:nowrap}
+.print-doc th{background:#f3f5f8;font-weight:600}
+.print-doc td.num,.print-doc th.num{text-align:right;font-variant-numeric:tabular-nums}
+.print-doc tr.grp td,.print-doc tr.sum td{font-weight:700;background:#f3f5f8}
+.print-doc td.code{color:#555;font-size:10px}
+.print-doc .muted,.print-doc .subline{color:#555;font-size:10.5px}
+.print-doc .neg,.print-doc .negative{color:#b00}
+.print-doc .item{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #eee}
+.print-doc .amount{font-weight:600;white-space:nowrap}
+.print-doc form,.print-doc button,.print-doc .toolbar,.print-doc input,.print-doc select{display:none!important}
+#printArea{display:none}
+@media (prefers-color-scheme: dark){
+  .nav button.print-nav{background:#16273d!important;color:#8db7ee!important;border-color:#2b4564!important}
+  .nav button.print-nav:hover{background:#1b3049!important}
+  .print-toolbar{background:#161b22;border-bottom-color:#2a3038;color:#e6edf3}
+  .print-title b{color:#e6edf3}
+  .print-overlay{background:#0d1117}
+}
+@media print{
+  html,body{background:#fff!important;margin:0!important;padding:0!important}
+  body > *:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#111!important;background:#fff!important}
+  #printArea .card{break-inside:avoid}
+  #printArea tr{break-inside:avoid}
+  #printArea thead{display:table-header-group}
+  @page{size:A4;margin:13mm 11mm}
+}
 /* 账册：顶部标题与筛选栏滚动固定 */
 #page-accounts .accounts-sticky{position:sticky;top:var(--app-header-h,78px);z-index:9;background:#fff;padding:2px 0 10px;margin-bottom:2px;box-shadow:0 10px 14px -14px rgba(15,23,42,.35)}
 #page-accounts .accounts-sticky .section-title{margin-top:0;margin-bottom:10px}
@@ -556,7 +600,7 @@ function setTheme(mode){
 <div class="brand-sub" style="font-size:11.5px;letter-spacing:1.5px;color:#8a93a3;margin-top:2px;text-transform:uppercase">FAMILY LEDGER <span style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#eef4fc;color:#3269B2;font-weight:600;letter-spacing:.5px;text-transform:none">v1.0.0</span></div></div>
 </div><div class="row global-period"><button id="globalMonthButton" class="btn light" onclick="openGlobalMonthPicker()">2026 年 12 月 ▾</button><input id="globalMonth" type="month" class="month-picker-overlay" onchange="setGlobalMonth(this.value)"><button id="headerClosingBtn" class="btn" onclick="openClosingModal()">结账</button><input id="globalSearch" placeholder="搜摘要或金额" onkeydown="handleSearchKey(event)"><button id="headerSearchBtn" class="btn light" onclick="searchTransactions()">搜索</button><div id="userTag"></div></div></header>
 <div id="authView" class="auth"><div class="card"><h2>登录家庭账本</h2><div id="authMsg" class="notice hidden"></div><div id="loginForm"><div class="formrow single"><div><label>用户名</label><input id="loginUser" autocomplete="username" value="" onkeydown="if(event.key==='Enter'){event.preventDefault();login()}"></div><div><label>密码</label><input id="loginPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();login()}"></div></div><button class="btn" style="width:100%" onclick="login()">登录</button><p class="muted">首次使用？ <a href="#" onclick="showRegister();return false">创建独立账本</a></p></div><div id="registerForm" class="hidden"><div class="formrow single"><div><label>用户名（字母、数字、点、横线、下划线）</label><input id="regUser" onkeydown="if(event.key==='Enter'){event.preventDefault();register()}"></div><div><label>显示名称</label><input id="regName" placeholder="家庭成员" onkeydown="if(event.key==='Enter'){event.preventDefault();register()}"></div><div><label>账本名称</label><input id="regLedger" value="家庭账本" onkeydown="if(event.key==='Enter'){event.preventDefault();register()}"></div><div><label>密码（至少8位）</label><input id="regPass" type="password" onkeydown="if(event.key==='Enter'){event.preventDefault();register()}"></div></div><button class="btn" style="width:100%" onclick="register()">创建账本</button><p class="muted"><a href="#" onclick="showLogin();return false">返回登录</a></p></div></div></div>
-<div id="appView" class="wrap hidden"><div id="globalSearchResults" class="card hidden"></div><nav class="nav"><button class="active" data-page="home" onclick="page('home',this)">首页</button><button data-page="entry" onclick="page('entry',this)">记一笔</button><button data-page="flow" onclick="page('flow',this)">流水</button><button data-page="accounts" onclick="page('accounts',this)">账册</button><button data-page="reports" onclick="page('reports',this)">报表</button><button data-page="trial" onclick="page('trial',this)">科目余额表</button><button data-page="nodes" onclick="page('nodes',this)">科目</button><button data-page="settings" onclick="page('settings',this)">设置</button><button class="light" onclick="logout()">退出</button></nav>
+<div id="appView" class="wrap hidden"><div id="globalSearchResults" class="card hidden"></div><nav class="nav"><button class="active" data-page="home" onclick="page('home',this)">首页</button><button data-page="entry" onclick="page('entry',this)">记一笔</button><button data-page="flow" onclick="page('flow',this)">流水</button><button data-page="accounts" onclick="page('accounts',this)">账册</button><button data-page="reports" onclick="page('reports',this)">报表</button><button data-page="trial" onclick="page('trial',this)">科目余额表</button><button data-page="nodes" onclick="page('nodes',this)">科目</button><button data-page="settings" onclick="page('settings',this)">设置</button><button class="light" onclick="logout()">退出</button><button class="print-nav" onclick="openPrintPreview()">打印预览</button><button class="print-nav" onclick="printCurrentPage()">打印</button></nav>
 <section id="page-home">
 <div class="kpi-grid">
   <div class="kpi kpi-asset"><div class="kpi-head"><span class="kpi-ico">▣</span><span class="kpi-label">资产</span></div><div class="kpi-value" id="hAssets">¥0.00</div><div class="kpi-sub">家里现在有多少钱</div></div>
@@ -654,10 +698,81 @@ window.addEventListener('message',function(ev){
 });
 function syncHeaderHeight(){var h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--app-header-h',Math.round(h.getBoundingClientRect().height)+'px')}
 window.addEventListener('resize',syncHeaderHeight);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('printOverlay'))closePrintPreview()});
 if(window.ResizeObserver){try{new ResizeObserver(syncHeaderHeight).observe(document.querySelector('header'))}catch(e){}}
 syncHeaderHeight();
 function moneyPlain(f){f=Number(f||0);return (f<0?'-':'')+(Math.abs(f)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}
 var balanceCache={},freqSubjects=[];
+function printDocHead(title,sub){var t=todayStr();return '<div class="print-head"><h1>'+esc(title)+'</h1>'+(sub?'<div class="print-sub">'+esc(sub)+'</div>':'')+'<div class="print-meta">打印日期：'+esc(t)+'</div></div>'}
+function buildPrintDoc(){
+  var active=document.querySelector('[id^="page-"]:not(.hidden)');
+  var title='家庭账本',sub='',html='';
+  if(!active){html='<div class="muted">没有可打印内容</div>'}
+  else if(active.id==='page-trial'||active.id==='page-reports'){
+    var f=active.querySelector('iframe'),doc=f&&f.contentDocument;
+    if(doc&&doc.body){
+      var main=doc.querySelector('main')||doc.body;
+      var h=main.querySelector('h1'); title=h?h.textContent.trim():'报表';
+      var clone=main.cloneNode(true);
+      clone.querySelectorAll('h1,form,button,script,.tip').forEach(function(x){x.remove()});
+      html=clone.innerHTML;
+    }
+  }else if(active.id==='page-accounts'){
+    title='账册';var sel=$('registerAccount');
+    var subj=sel&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent.trim():'';
+    sub=subj+' · '+($('accStart').value||'')+' 至 '+($('accEnd').value||'');
+    var reg=$('accountRegister').cloneNode(true);reg.querySelectorAll('button').forEach(function(x){x.remove()});
+    html=reg.innerHTML;
+  }else if(active.id==='page-flow'){
+    title='流水账';sub=($('flowStart').value||'')+' 至 '+($('flowEnd').value||'');
+    var fl=$('flowList').cloneNode(true);fl.querySelectorAll('button').forEach(function(x){x.remove()});
+    html=fl.innerHTML;
+  }else if(active.id==='page-entry'){
+    title='记一笔';sub='日期 '+($('txnDate').value||'');
+    var rows=rowsData(),body='';
+    var subjectName=function(v){
+      var parts=String(v||'').split(':'),id=Number(parts[1]);
+      if(parts[0]==='account'){var a=(boot&&boot.accounts||[]).filter(function(x){return Number(x.id)===id})[0];return a?a.code+' '+a.name:''}
+      if(parts[0]==='category'){var c=(boot&&boot.categories||[]).filter(function(x){return Number(x.id)===id})[0];return c?c.code+' '+c.name:''}
+      return v||'';
+    };
+    rows.forEach(function(r){
+      if(!r.subject&&!r.memo&&!r.debit&&!r.credit)return;
+      body+='<tr><td>'+esc(subjectName(r.subject))+'</td><td>'+esc(r.memo||'')+'</td><td class="num">'+esc(r.debit||'')+'</td><td class="num">'+esc(r.credit||'')+'</td></tr>';
+    });
+    html='<table><thead><tr><th>科目</th><th>摘要</th><th class="num">借方</th><th class="num">贷方</th></tr></thead><tbody>'+body+'</tbody></table>'+(($('entryTotals')&&$('entryTotals').textContent)?'<div class="muted" style="margin-top:8px">'+esc($('entryTotals').textContent)+'</div>':'');
+  }else if(active.id==='page-home'){
+    title='首页概览';sub=($('homeMonthLabel')&&$('homeMonthLabel').textContent!=='○'?$('homeMonthLabel').textContent:'')||($('homeMonth')&&$('homeMonth').value)||($('globalMonth')&&$('globalMonth').value)||'';
+    var c=active.cloneNode(true);c.querySelectorAll('button,input,select,form').forEach(function(x){x.remove()});
+    html=c.innerHTML;
+  }else if(active.id==='page-nodes'||active.id==='page-settings'){
+    title=active.id==='page-nodes'?'科目':'设置';
+    var cl=active.cloneNode(true);cl.querySelectorAll('button,input,select,form').forEach(function(x){x.remove()});
+    html=cl.innerHTML;
+  }else{
+    var c2=active.cloneNode(true);c2.querySelectorAll('button,input,select,form').forEach(function(x){x.remove()});
+    html=c2.innerHTML;
+  }
+  return {title:title,sub:sub,html:html};
+}
+function preparePrintArea(doc){
+  var area=document.getElementById('printArea');
+  if(!area){area=document.createElement('div');area.id='printArea';area.className='print-doc';document.body.appendChild(area)}
+  area.innerHTML=printDocHead(doc.title,doc.sub)+doc.html;
+}
+function openPrintPreview(){
+  var doc=buildPrintDoc();window.__printDoc=doc;
+  var old=document.getElementById('printOverlay');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='printOverlay';ov.className='print-overlay';
+  ov.innerHTML='<div class="print-toolbar"><div class="print-title"><b>打印预览</b><span></span></div><div class="row"><button class="btn" onclick="printPrepared()">打印</button><button class="btn light" onclick="closePrintPreview()">关闭</button></div></div><div class="print-scroll"><div class="print-sheet"><div class="print-doc" id="printPreviewDoc"></div></div></div>';
+  var label=doc.title+(doc.sub?' · '+doc.sub:'');
+  ov.querySelector('.print-title span').textContent=label;
+  ov.querySelector('#printPreviewDoc').innerHTML=printDocHead(doc.title,doc.sub)+doc.html;
+  document.body.appendChild(ov);
+}
+function closePrintPreview(){var o=document.getElementById('printOverlay');if(o)o.remove()}
+function printPrepared(){var doc=window.__printDoc||buildPrintDoc();preparePrintArea(doc);closePrintPreview();window.print()}
+function printCurrentPage(){var doc=buildPrintDoc();window.__printDoc=doc;preparePrintArea(doc);closePrintPreview();window.print()}
 async function loadFrequentSubjects(){
   try{var d=await api('/api/subject-usage?limit=6');freqSubjects=(d.items||[]).map(function(x){return x.subject})}catch(e){freqSubjects=[]}
 }

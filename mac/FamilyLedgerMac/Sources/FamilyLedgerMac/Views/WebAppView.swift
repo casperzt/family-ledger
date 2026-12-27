@@ -88,6 +88,12 @@ struct WebAppView: View {
                 if !ok { showSettings = true }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .familyLedgerPrintPreview)) { _ in
+            model.openPrintPreview()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .familyLedgerPrint)) { _ in
+            model.printCurrentPage()
+        }
         .onAppear {
             model.appState = appState
             model.start(server: appState.serverAddress, token: appState.authToken)
@@ -196,6 +202,9 @@ final class WebViewModel: NSObject, ObservableObject {
 
     private static let clientSettingsScript = #"""
     (function(){
+      window.print=function(){
+        try{window.webkit.messageHandlers.familyLedger.postMessage({action:'print'});}catch(e){}
+      };
       if(document.getElementById('macClientSettingsCard')) return;
       var grid=document.querySelector('#page-settings .settings-grid');
       if(!grid) return;
@@ -285,6 +294,36 @@ final class WebViewModel: NSObject, ObservableObject {
                 await self.clearWebData()
                 await appState.logout()
             }
+        } else if action == "print" {
+            printWebView()
+        }
+    }
+
+    func openPrintPreview() {
+        webView.evaluateJavaScript("if(typeof openPrintPreview==='function'){openPrintPreview();}") { _, _ in }
+    }
+
+    func printCurrentPage() {
+        webView.evaluateJavaScript("if(typeof printCurrentPage==='function'){printCurrentPage();}") { _, _ in }
+    }
+
+    func printWebView() {
+        let info = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo.shared
+        info.horizontalPagination = .fit
+        info.verticalPagination = .automatic
+        info.topMargin = 24
+        info.bottomMargin = 24
+        info.leftMargin = 24
+        info.rightMargin = 24
+        info.isHorizontallyCentered = true
+        info.isVerticallyCentered = false
+        let op = webView.printOperation(with: info)
+        op.showsPrintPanel = true
+        op.showsProgressPanel = true
+        if let window = webView.window {
+            op.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
+        } else {
+            op.run()
         }
     }
 

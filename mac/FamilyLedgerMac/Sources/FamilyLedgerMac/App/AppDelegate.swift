@@ -4,6 +4,8 @@ import SwiftUI
 extension Notification.Name {
     static let familyLedgerReload = Notification.Name("familyLedgerReloadRequested")
     static let familyLedgerOpenSettings = Notification.Name("familyLedgerOpenSettingsRequested")
+    static let familyLedgerPrintPreview = Notification.Name("familyLedgerPrintPreviewRequested")
+    static let familyLedgerPrint = Notification.Name("familyLedgerPrintRequested")
 }
 
 /// 自定义中文主菜单。SwiftUI 会在窗口激活后重设默认菜单，因此这里持续校验并在被覆盖时恢复。
@@ -136,6 +138,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let fileMenu = NSMenu(title: "文件")
         fileItem.submenu = fileMenu
         main.addItem(fileItem)
+        fileMenu.addItem(makeItem("打印预览…", #selector(printPreview), key: "p", mods: [.command, .option], target: self))
+        fileMenu.addItem(makeItem("打印…", #selector(printDocument), key: "p", target: self))
+        fileMenu.addItem(.separator())
         fileMenu.addItem(makeItem("关闭窗口", Selector(("performClose:")), key: "w"))
 
         // 编辑
@@ -198,6 +203,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openSettings() {
         NotificationCenter.default.post(name: .familyLedgerOpenSettings, object: nil)
+    }
+
+    @objc private func printPreview() {
+        NotificationCenter.default.post(name: .familyLedgerPrintPreview, object: nil)
+    }
+
+    @objc private func printDocument() {
+        NotificationCenter.default.post(name: .familyLedgerPrint, object: nil)
     }
 
     @objc private func centerWindow() {

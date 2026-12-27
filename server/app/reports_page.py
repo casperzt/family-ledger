@@ -602,7 +602,7 @@ function toggle(tr){
         '<title>家庭账本 · 报表</title><style>' + css + '</style>' + _dark_style() + '</head><body' + (' class="embed"' if embed else '') + '><main>'
         + ('' if embed else _backbar()) +
         '<h1>报表 · ' + YEAR + ' 年</h1>'
-        '<form method=get style="margin-bottom:14px;display:flex;align-items:center;gap:8px"><label style="font-size:13px;color:#7B8796;margin:0">年份 </label>'
+        '<form method=get style="margin-bottom:14px;display:flex;align-items:center;gap:8px">' + ('<input type=hidden name=embed value=1>' if embed else '') + '<label style="font-size:13px;color:#7B8796;margin:0">年份 </label>'
         '<select name=year onchange="this.form.submit()" style="height:38px;padding:6px 10px;border:1px solid #E2E6EC;border-radius:8px;font-size:14px;color:#303A49;background:#fff">'
         + opts + '</select></form>' + body +
         '<script>' + js + '</script></main></body></html>'
@@ -875,7 +875,7 @@ def build_trial_balance(db_path: str, ledger_id: int, start: str, end: str, embe
         + f'→ 差额 {_check/100:,.2f}</p>'
     )
     form = (
-        f'<form method=get><div><label>开始日期</label><input type=date name=start value="{escape(start)}"></div>'
+        f'<form method=get>' + ('<input type=hidden name=embed value=1>' if embed else '') + f'<div><label>开始日期</label><input type=date name=start value="{escape(start)}"></div>'
         f'<div><label>结束日期</label><input type=date name=end value="{escape(end)}"></div>'
         f'<button type=submit>查询</button></form>'
     )
